@@ -65,10 +65,8 @@ Every local gateway needs an FBR NTN and a Pakistani business bank account befor
 
 ## Deploying
 
-A production `Dockerfile` is included (runs `db:prepare` on boot). Any of these work:
-
-- **VPS + Kamal**: `gem install kamal && kamal init`, point it at a Hetzner/DigitalOcean box, add a Postgres accessory
-- **Render / Fly.io / Railway**: deploy from the Dockerfile, attach managed Postgres, set the env vars above
+The app is set up for Railway (see below). Anywhere else needs: Ruby 3.2+, Postgres, the env vars above,
+`bin/rails db:prepare` before each release, and `bin/rails server -b 0.0.0.0` to start (it listens on `$PORT`).
 
 Health check: `GET /up`.
 
