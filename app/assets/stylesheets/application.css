@@ -44,7 +44,9 @@
   background: var(--bg);
 }
 * { box-sizing: border-box; }
-body { margin: 0; line-height: 1.55; }
+/* Footer sits at the bottom of the window even when the page is short. */
+body { margin: 0; line-height: 1.55; min-height: 100vh; display: flex; flex-direction: column; }
+body > main { flex: 1 0 auto; width: 100%; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 h1, h2, h3, .logo-text, .footer-brand, .summary strong { font-family: var(--font-head); }
@@ -68,7 +70,7 @@ code { background: var(--accent-soft); color: var(--accent-dark); padding: .1rem
 .nav a { color: var(--ink-2); font-weight: 500; font-size: .93rem; }
 .nav a.btn-primary { color: #fff; }
 .nav a:not(.btn):hover { color: var(--ink); text-decoration: none; }
-main.wrap { padding-top: 20px; padding-bottom: 64px; min-height: 70vh; }
+main.wrap { padding-top: 20px; padding-bottom: 64px; }
 
 .site-footer { background: var(--card); border-top: 1px solid var(--line); padding: 28px 0; font-size: .88rem; color: var(--muted); }
 .footer-inner { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; align-items: flex-end; }
