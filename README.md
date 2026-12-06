@@ -82,7 +82,7 @@ Health check: `GET /up`.
 
 ## Deploying on Railway
 
-1. New project → Deploy from GitHub repo → pick this repo. Railway builds the `Dockerfile`.
+1. New project → Deploy from GitHub repo → pick this repo. Railway builds it automatically (no Dockerfile); `railway.json` sets the start command and health check.
 2. In the project, add a **PostgreSQL** database (+ New → Database → PostgreSQL).
 3. In the app service → Variables, add:
    - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` (a reference to the database above)
@@ -91,4 +91,4 @@ Health check: `GET /up`.
    - the `PAY_*` values from `.env.example`
 4. Settings → Networking → Generate Domain. Health check path: `/up`.
 
-Migrations run automatically on every deploy (`bin/docker-entrypoint` runs `db:prepare`).
+Migrations run automatically before every deploy (`db:prepare`, set in `railway.json`).
