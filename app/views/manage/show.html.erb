@@ -1,0 +1,44 @@
+<% content_for :title, "Manage #{@listing.name}" %>
+
+<div class="form-layout">
+  <section class="card">
+    <p class="eyebrow">Private manage page</p>
+    <h1><%= @listing.name %></h1>
+    <p class="muted"><%= @listing.url %> · <%= status_badge(@listing.status) %></p>
+
+    <div class="stats compact">
+      <div><strong><%= @rank ? "##{@rank}" : "—" %></strong><span>current rank</span></div>
+      <div><strong><%= pkr(@listing.total_amount) %></strong><span>your total</span></div>
+      <div><strong><%= number_with_delimiter(@listing.clicks_count) %></strong><span>clicks</span></div>
+    </div>
+
+    <% if @open_payment %>
+      <div class="flash flash-notice">
+        You have a payment in progress (<%= pkr(@open_payment.amount) %>, <%= @open_payment.status.humanize.downcase %>).
+        <%= link_to "Open it", payment_path(@open_payment) %>
+      </div>
+    <% elsif @listing.hidden? %>
+      <div class="flash flash-alert">This listing was hidden by a moderator. Contact us if you think that's a mistake.</div>
+    <% else %>
+      <h3><%= @listing.total_amount.zero? ? "Place your bid" : "Raise your rank" %></h3>
+      <p class="muted small">Enter your new <em>total</em>. You pay only the difference. #1 currently costs <%= pkr(BidRules.min_for_rank(1, @other_totals)) %>.</p>
+      <% if @error %><div class="flash flash-alert"><%= @error %></div><% end %>
+      <%= form_with url: manage_raise_path(@listing.manage_token), method: :post do |f| %>
+        <%= render "shared/stepper", name: "new_total", value: @new_total,
+                   min: [@listing.total_amount + BidRules::MIN_RAISE, BidRules::MIN_CLAIM].max,
+                   totals: @other_totals, base: @listing.total_amount %>
+        <%= f.submit "Continue to payment", class: "btn btn-primary btn-block" %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <aside class="card">
+    <h3>Payments</h3>
+    <ul class="plain history">
+      <% @payments.each do |p| %>
+        <li><%= link_to pkr(p.amount), payment_path(p) %> <%= status_badge(p.status) %> <span class="muted small"><%= p.created_at.strftime("%-d %b %Y") %></span></li>
+      <% end %>
+    </ul>
+    <% if @listing.active? %><p><%= link_to "View public page", listing_path(@listing) %></p><% end %>
+  </aside>
+</div>

@@ -1,0 +1,63 @@
+<% content_for :title, "Payment" %>
+
+<div class="form-layout">
+  <section class="card">
+    <% if @payment.awaiting_payment? %>
+      <p class="eyebrow">Step 2 of 2</p>
+      <h1>Send <%= pkr(@payment.amount) %></h1>
+      <p>Send exactly <strong><%= pkr(@payment.amount) %></strong> to any account below. If the app lets you add a note, write <strong><%= @payment.display_reference %></strong>.</p>
+
+      <div class="accounts">
+        <p class="muted small">Account title: <strong><%= PaymentInstructions.title %></strong></p>
+        <% PaymentInstructions.accounts.each do |a| %>
+          <div class="account"><span><%= a.label %></span><code><%= a.value %></code></div>
+        <% end %>
+      </div>
+
+      <h3>Paid? Enter your transaction details</h3>
+      <%= form_with model: @payment, url: payment_path(@payment), method: :patch do |f| %>
+        <%= render "shared/errors", record: @payment %>
+        <div class="field">
+          <%= f.label :pay_method, "Paid with" %>
+          <%= f.select :pay_method, Payment::PAY_METHODS.invert, { include_blank: "Choose" }, required: true %>
+        </div>
+        <div class="field">
+          <%= f.label :reference, "Transaction ID (TID)" %>
+          <%= f.text_field :reference, required: true, placeholder: "From your SMS or app receipt" %>
+        </div>
+        <div class="field">
+          <%= f.label :payer_name, "Name on the sending account" %>
+          <%= f.text_field :payer_name, required: true %>
+        </div>
+        <%= f.submit "I've paid, verify it", class: "btn btn-primary btn-block" %>
+      <% end %>
+
+    <% elsif @payment.submitted? %>
+      <p class="eyebrow">Verifying</p>
+      <h1>We're checking your payment</h1>
+      <p>We received your transaction ID <strong><%= @payment.reference %></strong> for <strong><%= pkr(@payment.amount) %></strong>. We usually confirm within a few hours (9am–11pm PKT). Your listing goes live as soon as it's confirmed.</p>
+
+    <% elsif @payment.approved? %>
+      <p class="eyebrow">Confirmed</p>
+      <h1>You're on the board 🎉</h1>
+      <p><%= pkr(@payment.amount) %> confirmed. <%= @listing.name %> is now at <strong>#<%= @listing.rank %></strong> with a total of <%= pkr(@listing.total_amount) %>.</p>
+      <%= link_to "See your listing", listing_path(@listing), class: "btn btn-primary" if @listing.active? %>
+
+    <% else %>
+      <p class="eyebrow">Not confirmed</p>
+      <h1>We couldn't confirm this payment</h1>
+      <% if @payment.admin_note.present? %><p>Reason: <%= @payment.admin_note %></p><% end %>
+      <p>If you did send the money, reply with your receipt to the email you used and we'll sort it out. You can also start a new payment from your manage page.</p>
+    <% end %>
+  </section>
+
+  <aside class="card">
+    <h3><%= @listing.name %></h3>
+    <p class="muted"><%= @listing.tagline %></p>
+    <p><%= @payment.claim? ? "New listing" : "Raise" %>: <strong><%= pkr(@payment.amount) %></strong></p>
+    <div class="flash flash-notice small">
+      <strong>Save this private link.</strong> You'll need it to raise your bid later:<br>
+      <%= link_to manage_url(@listing.manage_token), manage_path(@listing.manage_token) %>
+    </div>
+  </aside>
+</div>

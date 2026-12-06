@@ -1,0 +1,14 @@
+<%# locals: (map:, labels: 0) %>
+<svg class="tmap tmap-<%= map.view %>" viewBox="0 0 <%= map.width %> <%= map.height %>" role="img"
+     aria-label="Map of where visitors come from<%= " in Pakistan" if map.pakistan? %>">
+  <% if map.neighbours %><path class="tmap-out" d="<%= map.neighbours %>"/><% end %>
+  <% map.shapes.each do |code, d, name, count| %>
+    <path class="tmap-area lvl-<%= map.level(count) %>" d="<%= d %>"><title><%= name %>: <%= pluralize(number_with_delimiter(count), "visitor") %></title></path>
+  <% end %>
+  <% map.points.each do |pt| %>
+    <circle class="tmap-dot" cx="<%= pt[:x] %>" cy="<%= pt[:y] %>" r="<%= pt[:r] %>"><title><%= pt[:label] %>: <%= pluralize(number_with_delimiter(pt[:count]), "visitor") %></title></circle>
+  <% end %>
+  <% map.labels(labels).each do |l| %>
+    <text class="tmap-label" x="<%= l[:x] %>" y="<%= l[:y] %>"><%= l[:text] %></text>
+  <% end %>
+</svg>

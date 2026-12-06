@@ -1,0 +1,7 @@
+<% if total_pages > 1 %>
+  <nav class="pagination">
+    <% if page > 1 %><%= link_to "← Prev", board_path_for(page: page - 1) %><% end %>
+    <span class="muted">Page <%= page %> of <%= total_pages %></span>
+    <% if page < total_pages %><%= link_to "Next →", board_path_for(page: page + 1) %><% end %>
+  </nav>
+<% end %>

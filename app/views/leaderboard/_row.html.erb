@@ -1,0 +1,27 @@
+<%# locals: (listing:, amount:, rank:, change: nil, claim_price: nil, full: false, amount_label: "Total") %>
+<li class="lrow tier-<%= [ rank, 4 ].min %>">
+  <div class="lrow-rank">
+    <span>#<%= rank %></span>
+    <% if full %><%= rank_change_tag(change) %><% end %>
+  </div>
+  <%= avatar_for(listing, size: rank == 1 ? "xl" : "lg") %>
+  <div class="lrow-body">
+    <%= link_to listing.name, listing_path(listing), class: "lrow-name" %>
+    <p class="lrow-tagline"><%= listing.tagline %></p>
+    <p class="lrow-meta">
+      <% if listing.activated_at %><span><%= ago_tag(listing.activated_at) %></span><% end %>
+      <span><%= link_to listing.host, go_path(listing.slug), class: "host", rel: "nofollow sponsored", target: "_blank" %></span>
+      <span><%= number_with_delimiter(listing.clicks_count) %> clicks</span>
+      <span><%= listing.category %></span>
+      <span><%= link_to "see details", listing_path(listing) %></span>
+    </p>
+  </div>
+  <div class="lrow-side">
+    <strong class="lrow-amt num" title="<%= amount_label %>"><%= pkr(amount) %></strong>
+    <% if full %>
+      <%= link_to new_listing_path(rank: rank), class: "claim-link", title: "Lowest bid that takes ##{rank}" do %>
+        Claim #<%= rank %> for <span class="num"><%= pkr(claim_price) %></span>
+      <% end %>
+    <% end %>
+  </div>
+</li>

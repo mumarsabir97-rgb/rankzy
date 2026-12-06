@@ -1,0 +1,116 @@
+class Listing < ApplicationRecord
+  CATEGORIES = [
+    "AI", "Developer", "SaaS", "E-commerce", "Fintech", "Education", "Health",
+    "Food & Delivery", "Real Estate", "Travel", "Marketing", "Design", "Freelancing",
+    "Fashion", "Gaming", "Media", "Jobs", "Services", "Creator", "Other"
+  ].freeze
+
+  enum :status, { pending: "pending", active: "active", hidden: "hidden" }, default: "pending"
+
+  has_many :payments, dependent: :destroy
+  has_one :logo, class_name: "ListingLogo", dependent: :delete
+  has_secure_token :manage_token, length: 32
+
+  before_validation :normalize_url
+  before_validation :assign_slug, on: :create
+  after_create_commit { FetchLogoJob.perform_later(id) }
+
+  validates :name, presence: true, length: { maximum: 60 }
+  validates :tagline, presence: true, length: { maximum: 120 }
+  validates :url, presence: true
+  validates :category, inclusion: { in: CATEGORIES, message: "must be picked from the list" }
+  validates :contact_email, format: { with: URI::MailTo::EMAIL_REGEXP, message: "doesn't look right" }
+  validates :contact_phone, format: { with: /\A\+?[0-9][0-9 -]{8,15}\z/, message: "doesn't look right" }, allow_blank: true
+  validate :url_was_valid
+  validate :url_not_already_listed, on: :create
+
+  scope :ranked, -> { active.order(total_amount: :desc, activated_at: :asc, id: :asc) }
+
+  def self.active_totals(except: nil)
+    scope = active
+    scope = scope.where.not(id: except) if except
+    scope.order(total_amount: :desc).pluck(:total_amount)
+  end
+
+  # Rank movement since midnight (PKT), keyed by listing id: positive = climbed, negative = fell,
+  # :new = joined today. Midnight ranks are rebuilt by taking today's approved payments off each total,
+  # so no snapshots or scheduled jobs are needed.
+  def self.rank_changes
+    today = Payment.approved.where(approved_at: Time.zone.now.all_day).group(:listing_id).sum(:amount)
+    rows = active.pluck(:id, :total_amount, :activated_at)
+    order = ->(list) { list.sort_by { |id, total, at| [ -total, at.to_f, id ] }.each_with_index.to_h { |(id, *), i| [ id, i + 1 ] } }
+
+    now = order.call(rows)
+    before = order.call(rows.map { |id, total, at| [ id, total - today.fetch(id, 0), at ] }.select { |_, total, _| total.positive? })
+    now.to_h { |id, rank| [ id, before[id] ? before[id] - rank : :new ] }
+  end
+
+  def to_param
+    slug
+  end
+
+  def rank
+    return nil unless active?
+
+    Listing.active.where(
+      "total_amount > :t OR (total_amount = :t AND (activated_at < :a OR (activated_at = :a AND id < :id)))",
+      t: total_amount, a: activated_at, id: id
+    ).count + 1
+  end
+
+  def open_payment
+    payments.where(status: %w[awaiting_payment submitted]).order(:created_at).last
+  end
+
+  # Looks for the site's icon and stores it. Returns true if one was found.
+  def fetch_logo!
+    found = LogoFetcher.new(url).call or return false
+    transaction do
+      (logo || build_logo).update!(data: found.data, content_type: found.content_type, source_url: found.source_url)
+      update_columns(logo_updated_at: Time.current)
+    end
+    true
+  end
+
+  def host
+    URI.parse(url).host
+  rescue URI::InvalidURIError
+    url
+  end
+
+  private
+
+  def normalize_url
+    @url_error = nil
+    return if url.blank?
+
+    self.url = UrlNormalizer.call(url)
+  rescue UrlNormalizer::Error => e
+    @url_error = e.message
+  end
+
+  def url_was_valid
+    errors.add(:url, @url_error) if @url_error
+  end
+
+  def url_not_already_listed
+    return if url.blank? || @url_error
+
+    if Listing.active.where(url: url).exists?
+      errors.add(:url, "is already on the leaderboard. Its owner can raise it from their private manage link")
+    end
+  end
+
+  def assign_slug
+    return if slug.present? || name.blank?
+
+    base = name.parameterize.presence || "listing"
+    candidate = base
+    n = 2
+    while Listing.exists?(slug: candidate)
+      candidate = "#{base}-#{n}"
+      n += 1
+    end
+    self.slug = candidate
+  end
+end

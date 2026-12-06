@@ -1,0 +1,34 @@
+<% content_for :title, @listing.name %>
+
+<section class="card listing-detail">
+  <div class="listing-head">
+    <div class="listing-id">
+      <%= avatar_for(@listing, size: "lg") %>
+      <div>
+        <p class="eyebrow">Rank #<%= @rank %> · <%= @listing.category %></p>
+        <h1><%= @listing.name %></h1>
+        <p class="lead"><%= @listing.tagline %></p>
+        <p class="muted"><%= @listing.host %></p>
+      </div>
+    </div>
+    <div class="listing-actions">
+      <%= link_to "Visit #{@listing.host} ↗", go_path(@listing.slug), class: "btn btn-primary", rel: "nofollow sponsored", target: "_blank" %>
+      <% if @rank && @rank > 1 %>
+        <%= link_to "Outbid it: claim ##{@rank}", new_listing_path(rank: @rank), class: "btn" %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="stats compact">
+    <div><strong><%= pkr(@listing.total_amount) %></strong><span>total bid</span></div>
+    <div><strong><%= number_with_delimiter(@listing.clicks_count) %></strong><span>clicks</span></div>
+    <div><strong><%= @listing.activated_at&.strftime("%-d %b %Y") %></strong><span>listed since</span></div>
+  </div>
+
+  <h3>Bid history</h3>
+  <ul class="plain history">
+    <% @history.each do |p| %>
+      <li><strong><%= pkr(p.amount) %></strong> <span class="muted"><%= p.claim? ? "first bid" : "raise" %> · <%= p.approved_at.strftime("%-d %b %Y, %-l:%M %p") %></span></li>
+    <% end %>
+  </ul>
+</section>

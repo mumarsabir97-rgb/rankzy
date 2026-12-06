@@ -1,0 +1,22 @@
+ENV["RAILS_ENV"] ||= "test"
+require_relative "../config/environment"
+require "rails/test_help"
+
+module ActiveSupport
+  class TestCase
+    def create_listing(name: "Test Product", url: nil, total: 0, **attrs)
+      listing = Listing.create!(
+        { name: name, tagline: "A test product", url: url || "#{name.parameterize}.pk",
+          category: "SaaS", contact_email: "owner@example.com" }.merge(attrs)
+      )
+      credit(listing, total) if total.positive?
+      listing.reload
+    end
+
+    def credit(listing, amount)
+      payment = listing.payments.create!(amount: amount, kind: listing.total_amount.zero? ? "claim" : "topup")
+      payment.approve!
+      payment
+    end
+  end
+end

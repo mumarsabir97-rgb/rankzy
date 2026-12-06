@@ -1,0 +1,30 @@
+<h1>Listings</h1>
+
+<%= form_with url: admin_listings_path, method: :get, class: "search" do |f| %>
+  <%= f.text_field :q, value: @q, placeholder: "Search name or URL" %>
+  <%= f.submit "Search", class: "btn btn-sm" %>
+<% end %>
+
+<table class="table">
+  <thead><tr><th>Name</th><th>Category</th><th>Total</th><th>Status</th><th>Clicks</th><th>Created</th><th></th></tr></thead>
+  <tbody>
+    <% @listings.each do |l| %>
+      <tr>
+        <td><strong><%= l.name %></strong><br><span class="muted small"><%= link_to l.url, l.url, target: "_blank", rel: "noopener" %> · <%= l.contact_email %></span></td>
+        <td><%= l.category %></td>
+        <td><%= pkr(l.total_amount) %></td>
+        <td><%= status_badge(l.status) %></td>
+        <td><%= l.clicks_count %></td>
+        <td class="small"><%= l.created_at.strftime("%-d %b %Y") %></td>
+        <td class="actions">
+          <% if l.hidden? %>
+            <%= button_to "Unhide", unhide_admin_listing_path(l.id), method: :patch, class: "btn btn-sm" %>
+          <% else %>
+            <%= button_to "Hide", hide_admin_listing_path(l.id), method: :patch, class: "btn btn-sm" %>
+          <% end %>
+          <%= link_to "Manage link", manage_path(l.manage_token), class: "small" %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

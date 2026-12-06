@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="<%= current_theme %>">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title><%= content_for?(:title) ? "#{yield(:title)} · Rankzy" : "Rankzy — Pakistan's pay-to-rank leaderboard" %></title>
+    <meta name="description" content="Rankzy is Pakistan's public pay-to-rank leaderboard for products and businesses. Claim a rank in rupees. Anyone can outbid you.">
+    <meta property="og:title" content="Rankzy — bid high, rank higher">
+    <meta property="og:description" content="Pakistan's public pay-to-rank leaderboard. Claim a rank. Anyone can outbid you.">
+    <%= csrf_meta_tags %>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap">
+    <%= stylesheet_link_tag "application" %>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <%= link_to root_path, class: "logo", aria: { label: "Rankzy home" } do %>
+          <svg class="logo-mark" viewBox="0 0 28 28" aria-hidden="true"><rect class="logo-bg" width="28" height="28" rx="7"/><path d="M6 19.5l5-5 3.5 3.5L22 10.5" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.5 10.5H22V15" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="logo-text">rankzy</span>
+        <% end %>
+        <nav class="nav">
+          <%= link_to "Board", root_path %>
+          <%= link_to "Today", root_path(board: "today") %>
+          <%= link_to "Rules", rules_path %>
+          <%= link_to "FAQ", faq_path %>
+          <%= link_to "List your product", new_listing_path, class: "btn btn-primary btn-sm" %>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <% flash.each do |type, message| %>
+        <div class="flash flash-<%= type %>"><%= message %></div>
+      <% end %>
+      <%= yield %>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <div>
+          <p class="footer-brand">rankzy</p>
+          <p>Bid high. Rank higher. Pakistan's public pay-to-rank leaderboard.</p>
+        </div>
+        <p class="footer-links">
+          <%= link_to "Rules", rules_path %> <%= link_to "FAQ", faq_path %> <%= link_to "Terms", terms_path %> <%= link_to "Traffic", traffic_path %>
+          <span>Prices in Pakistani rupees · Times in PKT</span>
+        </p>
+      </div>
+    </footer>
+
+    <% if theme_preview? %>
+      <div class="theme-switcher" aria-label="Theme preview (development only)">
+        <span>Theme</span>
+        <% ApplicationController::THEMES.each do |key, label| %>
+          <%= link_to label, url_for(request.query_parameters.merge(theme: key)), class: ("active" if current_theme == key) %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <script>
+      // +/- stepper and live "you'd land at #N" hint. Plain JS, no build step.
+      document.querySelectorAll("[data-stepper]").forEach(function (box) {
+        var input = box.querySelector("input");
+        var step = parseInt(box.dataset.step || "100", 10);
+        var min = parseInt(box.dataset.min || "0", 10);
+        var totals = JSON.parse(box.dataset.totals || "[]");
+        var base = parseInt(box.dataset.base || "0", 10);
+        var hint = document.getElementById(box.dataset.hint);
+        var isText = input.type === "text";
+        function fmt(n) { return "Rs " + n.toLocaleString("en-US"); }
+        function size() { if ("autosize" in box.dataset) input.style.width = (Math.max(String(input.value).length, 3) + 0.3) + "ch"; }
+        function update() {
+          var v = parseInt(String(input.value).replace(/,/g, ""), 10) || 0;
+          if (!hint) return;
+          var rank = totals.filter(function (t) { return t >= v; }).length + 1;
+          var pay = Math.max(v - base, 0);
+          hint.textContent = v < min ? "Minimum is " + fmt(min) : "Lands at about #" + rank + (base > 0 ? " · you pay " + fmt(pay) + " now" : "");
+        }
+        box.querySelectorAll("[data-delta]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var v = parseInt(String(input.value).replace(/,/g, ""), 10) || min;
+            var next = Math.max(min, v + parseInt(btn.dataset.delta, 10) * step);
+            input.value = isText ? next.toLocaleString("en-US") : next;
+            size();
+            update();
+          });
+        });
+        input.addEventListener("input", function () { size(); update(); });
+        size();
+        update();
+      });
+    </script>
+  </body>
+</html>

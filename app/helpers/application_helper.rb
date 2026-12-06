@@ -1,0 +1,57 @@
+require "zlib"
+
+module ApplicationHelper
+  def pkr(amount)
+    "Rs #{number_with_delimiter(amount.to_i)}"
+  end
+
+  def board_path_for(board: @board, category: @category, page: nil)
+    root_path({ board: (board == "today" ? "today" : nil), category: category, page: page }.compact)
+  end
+
+  def status_badge(status)
+    tag.span(status.to_s.humanize, class: "badge badge-#{status}")
+  end
+
+  # The one relative-time format used across the site: "just now", "5m ago", "3h ago", "2d ago".
+  def short_ago(time)
+    seconds = (Time.current - time).to_i
+    if seconds < 60 then "just now"
+    elsif seconds < 3600 then "#{seconds / 60}m ago"
+    elsif seconds < 86_400 then "#{seconds / 3600}h ago"
+    elsif seconds < 30 * 86_400 then "#{seconds / 86_400}d ago"
+    elsif seconds < 365 * 86_400 then "#{seconds / (30 * 86_400)}mo ago"
+    else "#{seconds / (365 * 86_400)}y ago"
+    end
+  end
+
+  # short_ago in a <time> tag, with the full date and time (PKT) on hover.
+  def ago_tag(time, **opts)
+    tag.time(short_ago(time), datetime: time.iso8601, title: time.in_time_zone.strftime("%-d %b %Y, %-l:%M %p PKT"), **opts)
+  end
+
+  # ▲2 / ▼1 / NEW / – for the rank movement since midnight.
+  def rank_change_tag(change)
+    case change
+    when :new then tag.span("NEW", class: "move move-new")
+    when nil, 0 then tag.span("–", class: "move move-flat", title: "No change today")
+    when Integer
+      up = change.positive?
+      tag.span("#{up ? '▲' : '▼'}#{change.abs}", class: "move #{up ? 'move-up' : 'move-down'}",
+               title: "#{up ? 'Up' : 'Down'} #{change.abs} since midnight")
+    end
+  end
+
+  # The listing's logo on a white tile; coloured initials when there is no logo or it fails to load.
+  # The initials colour comes from the name, so it never changes for a listing.
+  def avatar_for(listing, size: "md")
+    hue = Zlib.crc32(listing.name.to_s) % 360
+    initials = listing.name.to_s.scan(/[[:alnum:]]+/).first(2).map { |w| w[0] }.join.upcase.presence || "?"
+    logo = if listing.logo_updated_at
+      tag.img(src: logo_path(listing.slug, v: listing.logo_updated_at.to_i), alt: "", loading: "lazy", decoding: "async",
+              onerror: "this.parentNode.classList.remove('has-logo');this.remove()")
+    end
+    tag.span(safe_join([ initials, logo ].compact), class: [ "avatar", "avatar-#{size}", ("has-logo" if logo) ],
+             aria: { hidden: true }, style: "--h: #{hue}")
+  end
+end

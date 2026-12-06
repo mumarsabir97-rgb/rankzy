@@ -1,0 +1,8 @@
+<%# locals: name:, value:, min:, totals:, base: 0 %>
+<div class="stepper" data-stepper data-step="<%= BidRules::STEP %>" data-min="<%= min %>"
+     data-totals="<%= totals.first(1000).to_json %>" data-base="<%= base %>" data-hint="stepper-hint">
+  <button type="button" class="btn" data-delta="-1" aria-label="Decrease">−</button>
+  <div class="stepper-input"><span>Rs</span><%= number_field_tag name, value, min: min, step: 1, inputmode: "numeric", required: true %></div>
+  <button type="button" class="btn" data-delta="1" aria-label="Increase">+</button>
+</div>
+<p id="stepper-hint" class="muted small"></p>

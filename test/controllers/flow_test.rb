@@ -1,0 +1,105 @@
+require "test_helper"
+
+class FlowTest < ActionDispatch::IntegrationTest
+  setup do
+    ENV["ADMIN_PASSWORD"] = "secret"
+    @admin = { "HTTP_AUTHORIZATION" => ActionController::HttpAuthentication::Basic.encode_credentials("admin", "secret") }
+  end
+
+  test "leaderboard renders, both boards" do
+    create_listing(name: "Alpha", total: 3_000)
+    get root_path
+    assert_response :success
+    assert_match "Alpha", response.body
+    get root_path(board: "today")
+    assert_response :success
+    assert_match "Alpha", response.body
+  end
+
+  test "today's figures count only today's payments, not all-time totals" do
+    old_timer = create_listing(name: "Old Timer", total: 50_000)
+    old_timer.payments.update_all(approved_at: 3.days.ago)
+    credit(old_timer, 500)
+    other = create_listing(name: "Other", total: 2_000)
+    other.payments.update_all(approved_at: 2.days.ago)
+
+    get root_path
+    assert_select ".mini li", 1
+    assert_select ".mini li", text: /Old Timer\s*Rs 500\z/
+    assert_select ".summary div", text: /Bid today\s*Rs 500\z/
+    assert_select ".summary div", text: /Bid all-time\s*Rs 52,500\z/
+  end
+
+  test "every all-time row shows its claim price; filtered and today boards don't" do
+    create_listing(name: "Alpha", total: 3_000)
+    create_listing(name: "Beta", total: 2_000)
+    get root_path
+    assert_select ".lboard .claim-link", 2
+    assert_select ".claim-link[href=?]", new_listing_path(rank: 1), text: /Claim #1 for Rs 3,500/
+    get root_path(board: "today")
+    assert_select ".claim-link", 0
+    get root_path(category: "SaaS")
+    assert_select ".claim-link", 0
+  end
+
+  test "full claim flow: list, pay, approve, then raise" do
+    post listings_path, params: {
+      listing: { name: "Kapra AI", tagline: "AI try-on", url: "kapra.pk", category: "AI", contact_email: "u@kapra.pk" },
+      amount: "2,000"
+    }
+    payment = Payment.last
+    assert_redirected_to payment_path(payment)
+    assert_equal 2_000, payment.amount
+
+    patch payment_path(payment), params: { payment: { pay_method: "raast", reference: "RST998877", payer_name: "Umar" } }
+    assert_redirected_to payment_path(payment)
+    assert payment.reload.submitted?
+
+    patch approve_admin_payment_path(payment.id), headers: @admin
+    assert payment.reload.approved?
+    listing = payment.listing.reload
+    assert listing.active?
+
+    get listing_path(listing)
+    assert_response :success
+
+    post manage_raise_path(listing.manage_token), params: { new_total: "3500" }
+    topup = listing.payments.order(:created_at).last
+    assert_redirected_to payment_path(topup)
+    assert_equal 1_500, topup.amount
+    assert topup.topup?
+  end
+
+  test "claim below minimum is rejected" do
+    post listings_path, params: {
+      listing: { name: "Cheap", tagline: "t", url: "cheap.pk", category: "AI", contact_email: "u@cheap.pk" },
+      amount: "500"
+    }
+    assert_response :unprocessable_entity
+    assert_equal 0, Listing.count
+  end
+
+  test "taking #1 needs the margin" do
+    create_listing(name: "Leader", total: 10_000)
+    post listings_path, params: {
+      listing: { name: "Challenger", tagline: "t", url: "challenger.pk", category: "AI", contact_email: "u@c.pk" },
+      amount: "10200"
+    }
+    assert_response :unprocessable_entity
+    assert_match "10,500", response.body
+  end
+
+  test "outbound click is counted and tagged" do
+    listing = create_listing(name: "Clicky", url: "clicky.pk", total: 1_000)
+    get go_path(listing.slug)
+    assert_redirected_to "https://clicky.pk?utm_source=rankzy"
+    assert_equal 1, listing.reload.clicks_count
+  end
+
+  test "admin requires password" do
+    get admin_root_path
+    assert_response :unauthorized
+    get admin_root_path, headers: @admin
+    assert_response :success
+  end
+end

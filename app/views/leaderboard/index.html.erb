@@ -1,0 +1,152 @@
+<% full = @show_claim_prices %>
+<% big_bid = 10_000 # highlighted in the Latest bids bar %>
+
+<% if @ticker.any? %>
+  <div class="ticker" aria-label="Latest bids">
+    <span class="ticker-label"><span class="ticker-dot"></span>Latest<br>bids</span>
+    <div class="ticker-track">
+      <% @ticker.each_with_index do |p, i| %>
+        <% rank = @current_ranks[p.listing_id] %>
+        <% big = p.amount >= big_bid %>
+        <%= link_to (p.listing.active? ? listing_path(p.listing) : root_path), class: "tick #{'tick-first' if i.zero?} #{'tick-big' if big}" do %>
+          <%= avatar_for(p.listing, size: "xs") %>
+          <span class="tick-body">
+            <span class="tick-top">
+              <strong><%= p.listing.name %></strong>
+              <% if big %><span class="tick-flag">Big bid</span><% end %>
+            </span>
+            <span class="tick-bottom">
+              <span class="tick-kind"><%= p.claim? ? "joined" : "raised" %></span>
+              <span class="tick-amt">+<%= pkr(p.amount) %></span>
+              <% if rank %><span class="tick-rank">now #<%= rank %></span><% end %>
+              <%= ago_tag(p.approved_at, class: "tick-time") %>
+            </span>
+          </span>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+<% end %>
+
+<section class="summary">
+  <div class="sum-main">
+    <span class="label">Price to take #1</span>
+    <strong class="num"><%= pkr(@price_for_top) %></strong>
+    <%= link_to "Take #1", new_listing_path(rank: 1), class: "btn btn-primary btn-sm" %>
+  </div>
+  <div>
+    <span class="label">Current #1</span>
+    <strong><%= @top ? link_to(@top.name, listing_path(@top)) : "Nobody yet" %></strong>
+  </div>
+  <div><span class="label">Bid today</span><strong class="num"><%= pkr(@stats[:today]) %></strong></div>
+  <div><span class="label">Bid all-time</span><strong class="num"><%= pkr(@stats[:raised]) %></strong></div>
+  <div><span class="label">Listed</span><strong class="num"><%= number_with_delimiter(@stats[:listings]) %></strong></div>
+</section>
+
+<div class="board-layout">
+  <aside class="rail rail-left">
+    <% t = @traffic[:stats] %>
+    <div class="panel rail-card traffic-card">
+      <div class="rail-head">
+        <h3><%= @traffic[:days] == 1 ? "Visitors today" : "Visitors this week" %></h3>
+        <%= link_to "Full map", traffic_path(range: (@traffic[:days] == 1 ? "today" : "7d")) %>
+      </div>
+      <p class="traffic-line">
+        <strong class="num"><%= number_with_delimiter(t[:visitors]) %></strong> visitors
+        <% if t[:online] >= Visit::ONLINE_MIN %>
+          <span class="sep">·</span><span class="live-dot"></span><strong class="num"><%= number_with_delimiter(t[:online]) %></strong> online
+        <% end %>
+      </p>
+      <%= link_to traffic_path, class: "mini-map", aria: { label: "Open the traffic map" } do %>
+        <%= render "traffic/map", map: @traffic[:map] %>
+      <% end %>
+      <% if @traffic[:cities].any? %>
+        <p class="muted small traffic-cities">Top: <%= @traffic[:cities].keys.map(&:first).join(" · ") %><% if t[:countries] > 1 %> · <%= t[:countries] %> countries<% end %></p>
+      <% end %>
+    </div>
+  </aside>
+
+  <section class="panel board-main">
+    <div class="toolbar">
+      <nav class="tabs" aria-label="Board">
+        <%= link_to "All-time", board_path_for(board: "all"), class: ("active" if @board == "all") %>
+        <%= link_to "Today", board_path_for(board: "today"), class: ("active" if @board == "today") %>
+      </nav>
+      <%= form_with url: root_path, method: :get, class: "filter" do %>
+        <% if @board == "today" %><input type="hidden" name="board" value="today"><% end %>
+        <label for="category" class="muted small">Category</label>
+        <select name="category" id="category" onchange="this.form.submit()">
+          <option value="">All categories</option>
+          <% Listing::CATEGORIES.each do |c| %>
+            <option value="<%= c %>" <%= "selected" if @category == c %>><%= c %></option>
+          <% end %>
+        </select>
+        <noscript><button class="btn btn-sm">Go</button></noscript>
+      <% end %>
+    </div>
+
+    <% if @rows.empty? %>
+      <div class="empty">
+        <p><strong>No listings here yet.</strong></p>
+        <p class="muted">The top spot is open. Listings start at <%= pkr(BidRules::MIN_CLAIM) %>.</p>
+        <%= link_to "List your product", new_listing_path(category: @category), class: "btn btn-primary" %>
+      </div>
+    <% else %>
+      <ol class="lboard">
+        <% @rows.each_with_index do |(listing, amount), i| %>
+          <% rank = @start_rank + i %>
+          <%= render "leaderboard/row", listing: listing, amount: amount, rank: rank, full: full, amount_label: (@board == "today" ? "Bid today" : "Total"),
+                     change: (@changes[listing.id] if full),
+                     claim_price: (BidRules.min_for_rank(rank, @all_totals) if full) %>
+        <% end %>
+      </ol>
+      <%= render "shared/pagination", page: @page, total_pages: @total_pages %>
+    <% end %>
+
+    <p class="panel-note">
+      <% if @board == "today" %>
+        Ranked by money bid since midnight (PKT). Resets every night.
+      <% else %>
+        Ranked by total bid. Ties go to the older listing. ▲▼ show movement since midnight (PKT). The claim price is the lowest bid that takes that spot.
+      <% end %>
+    </p>
+  </section>
+
+  <aside class="rail rail-right">
+    <div class="panel rail-card">
+      <div class="rail-head">
+        <h3>Biggest bids today</h3>
+        <%= link_to "See all", board_path_for(board: "today", category: nil) %>
+      </div>
+      <% if @today_top.empty? %>
+        <p class="muted small">No bids since midnight (PKT) yet.</p>
+      <% else %>
+        <ol class="mini">
+          <% @today_top.each_with_index do |(listing, amount), i| %>
+            <li>
+              <span class="muted">#<%= i + 1 %></span>
+              <%= link_to listing.name, listing_path(listing) %>
+              <strong class="num"><%= pkr(amount) %></strong>
+            </li>
+          <% end %>
+        </ol>
+      <% end %>
+    </div>
+
+    <div class="panel rail-card">
+      <h3>How it works</h3>
+      <ol class="how">
+        <li><strong>Pick a spot.</strong> Every row shows the price to claim it.</li>
+        <li><strong>Pay in rupees.</strong> Raast, JazzCash, Easypaisa or bank transfer.</li>
+        <li><strong>Hold it.</strong> Anyone can outbid you. To climb back, pay only the difference.</li>
+      </ol>
+      <%= link_to "Read the rules", rules_path, class: "small" %>
+    </div>
+
+    <div class="panel rail-card rail-cta">
+      <h3>Get your product listed</h3>
+      <p class="muted small">Listings start at <%= pkr(BidRules::MIN_CLAIM) %>. Live as soon as your payment is confirmed.</p>
+      <%= link_to "List your product", new_listing_path, class: "btn btn-primary btn-block" %>
+    </div>
+  </aside>
+</div>

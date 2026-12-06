@@ -1,0 +1,47 @@
+<h1>Payments</h1>
+
+<div class="tabs">
+  <% Admin::PaymentsController::STATUS_FILTERS.each do |s| %>
+    <%= link_to "#{s.humanize} (#{@counts[s] || 0})", admin_payments_path(status: s), class: ("active" if @status == s) %>
+  <% end %>
+</div>
+
+<% if @status == "submitted" %>
+  <p class="muted small">Check each transaction ID against your Raast / JazzCash / Easypaisa / bank statement before approving. Approving credits the listing straight away.</p>
+<% end %>
+
+<table class="table">
+  <thead>
+    <tr><th>#</th><th>Listing</th><th>Type</th><th>Amount</th><th>Method</th><th>TID</th><th>Payer</th><th>When</th><th></th></tr>
+  </thead>
+  <tbody>
+    <% @payments.each do |p| %>
+      <tr>
+        <td><%= p.display_reference %></td>
+        <td>
+          <strong><%= p.listing.name %></strong><br>
+          <span class="muted small"><%= p.listing.url %> · <%= p.listing.contact_email %> <%= p.listing.contact_phone %></span>
+        </td>
+        <td><%= p.kind %></td>
+        <td><strong><%= pkr(p.amount) %></strong></td>
+        <td><%= Payment::PAY_METHODS[p.pay_method] %></td>
+        <td><code><%= p.reference %></code></td>
+        <td><%= p.payer_name %></td>
+        <td class="small"><%= (p.approved_at || p.submitted_at || p.created_at).strftime("%-d %b, %-l:%M %p") %></td>
+        <td class="actions">
+          <% if p.submitted? || p.awaiting_payment? %>
+            <%= button_to "Approve", approve_admin_payment_path(p.id, return_status: @status), method: :patch, class: "btn btn-primary btn-sm",
+                          form: { onsubmit: "return confirm('Approve #{pkr(p.amount)} for #{j p.listing.name}?')" } %>
+            <%= form_with url: reject_admin_payment_path(p.id, return_status: @status), method: :patch, class: "reject-form" do |f| %>
+              <%= f.text_field :note, placeholder: "Reason", class: "input-sm" %>
+              <%= f.submit "Reject", class: "btn btn-sm" %>
+            <% end %>
+          <% else %>
+            <span class="muted small"><%= p.admin_note %></span>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+<% if @payments.empty? %><p class="muted">Nothing here.</p><% end %>

@@ -1,0 +1,143 @@
+require "net/http"
+require "resolv"
+require "ipaddr"
+require "cgi"
+
+# Finds a listing's icon on its own site: the <link rel="icon"> tags on the home page, then /favicon.ico.
+#
+# The URL comes from whoever made the listing, so every request is guarded: http(s) on ports 80/443 only,
+# the host must resolve to a public address (we then connect to that exact address, so DNS can't be
+# switched mid-request), at most 3 redirects, each checked the same way, and capped sizes.
+# Only real PNG, JPEG, GIF, WebP or ICO bytes are kept (no SVG: it can carry scripts).
+class LogoFetcher
+  class Blocked < StandardError; end
+
+  Result = Struct.new(:data, :content_type, :source_url)
+
+  MAX_IMAGE = 512 * 1024
+  MAX_PAGE = 1024 * 1024
+  MIN_SIZE = 32 # px; smaller icons look worse than initials when scaled up
+  TIMEOUT = 5
+  MAX_REDIRECTS = 3
+  PRIVATE_RANGES = %w[
+    0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.0.0.0/24
+    192.168.0.0/16 198.18.0.0/15 224.0.0.0/3 ::/128 ::1/128 fc00::/7 fe80::/10 ::ffff:0:0/96
+  ].map { |r| IPAddr.new(r) }.freeze
+
+  # http: and resolver: can be swapped in tests.
+  def initialize(site_url, http: nil, resolver: ->(host) { Resolv.getaddresses(host) })
+    @site = URI.parse(site_url)
+    @http = http || method(:get)
+    @resolver = resolver
+  end
+
+  def call
+    candidates.each do |url|
+      body, = @http.call(url, MAX_IMAGE)
+      next unless body
+      type = self.class.image_type(body) or next
+      size = self.class.pixel_size(body, type)
+      next if size && size < MIN_SIZE
+      return Result.new(body, type, url)
+    end
+    nil
+  rescue StandardError => e
+    Rails.logger.info("Logo fetch failed for #{@site}: #{e.class}: #{e.message}")
+    nil
+  end
+
+  # Icon URLs from the home page, biggest first, then /favicon.ico.
+  def candidates
+    html, _, final = @http.call(@site.to_s, MAX_PAGE)
+    found = html ? self.class.icon_links(html.force_encoding("UTF-8").scrub, final || @site) : []
+    (found + [ URI.join(@site, "/favicon.ico").to_s ]).uniq.first(5)
+  end
+
+  def self.icon_links(html, base)
+    html.scan(/<link\b[^>]*>/i).filter_map do |tag|
+      attrs = tag.scan(/([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/).to_h { |k, *v| [ k.downcase, CGI.unescapeHTML(v.compact.first.to_s) ] }
+      rel = attrs["rel"].to_s.downcase.split
+      next unless rel.include?("icon") || rel.any? { |r| r.start_with?("apple-touch-icon") }
+      href = attrs["href"].to_s.strip
+      next if href.empty? || href.start_with?("data:") || href.match?(/\.svg(\?|\z)/i) || attrs["type"].to_s.include?("svg")
+      size = attrs["sizes"].to_s[/\d+/].to_i
+      size = 180 if size.zero? && rel.any? { |r| r.start_with?("apple-touch-icon") }
+      [ size, URI.join(base.to_s, href).to_s ]
+    rescue URI::Error
+      nil
+    end.sort_by { |size, _| -size }.map(&:last)
+  end
+
+  def self.image_type(data)
+    data = data.b
+    if data.start_with?("\x89PNG".b) then "image/png"
+    elsif data.start_with?("\xFF\xD8\xFF".b) then "image/jpeg"
+    elsif data.start_with?("GIF8".b) then "image/gif"
+    elsif data.start_with?("RIFF".b) && data[8, 4] == "WEBP" then "image/webp"
+    elsif data.start_with?("\x00\x00\x01\x00".b) then "image/x-icon"
+    end
+  end
+
+  # Width in pixels where it's cheap to read; nil when unknown.
+  def self.pixel_size(data, type)
+    data = data.b
+    case type
+    when "image/png" then data[16, 4]&.unpack1("N")
+    when "image/gif" then data[6, 2]&.unpack1("v")
+    when "image/x-icon"
+      count = data[4, 2].unpack1("v").to_i
+      (0...[ count, 32 ].min).filter_map { |i| (w = data.getbyte(6 + 16 * i)) && (w.zero? ? 256 : w) }.max
+    end
+  end
+
+  def self.public_address?(ip)
+    addr = IPAddr.new(ip)
+    PRIVATE_RANGES.none? { |range| range.family == addr.family && range.include?(addr) }
+  rescue IPAddr::Error
+    false
+  end
+
+  # A public address for host, or Blocked. Every address must be public, not just the first.
+  def resolve!(host)
+    addrs = @resolver.call(host)
+    raise Blocked, "#{host} does not resolve" if addrs.empty?
+    raise Blocked, "#{host} is not public" unless addrs.all? { |a| self.class.public_address?(a) }
+    addrs.find { |a| a.include?(".") } || addrs.first
+  end
+
+  private
+
+  # [body, content_type, final_url], or nil on any non-200 answer.
+  def get(url, limit)
+    uri = URI.parse(url)
+    (MAX_REDIRECTS + 1).times do
+      raise Blocked, "bad url #{uri}" unless %w[http https].include?(uri.scheme) && [ 80, 443 ].include?(uri.port) && uri.host.present?
+
+      http = Net::HTTP.new(uri.host, uri.port)
+      http.ipaddr = resolve!(uri.host)
+      http.use_ssl = uri.scheme == "https"
+      http.open_timeout = http.read_timeout = http.ssl_timeout = TIMEOUT
+
+      request = Net::HTTP::Get.new(uri.request_uri, "User-Agent" => "RankzyLogoFetcher/1.0 (+https://rankzy)", "Accept" => "*/*")
+      outcome = http.start do
+        http.request(request) do |res|
+          if res.is_a?(Net::HTTPRedirection) && res["location"]
+            break [ :redirect, URI.join(uri, res["location"]) ]
+          end
+          break nil unless res.is_a?(Net::HTTPSuccess)
+
+          body = +"".b
+          res.read_body do |chunk|
+            body << chunk
+            raise Blocked, "#{uri} is over #{limit} bytes" if body.bytesize > limit
+          end
+          break [ body, res.content_type, uri.to_s ]
+        end
+      end
+      return outcome unless outcome&.first == :redirect
+
+      uri = outcome.last
+    end
+    nil
+  end
+end

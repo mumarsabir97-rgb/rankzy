@@ -1,0 +1,35 @@
+Rails.application.routes.draw do
+  root "leaderboard#index"
+
+  get "up" => "rails/health#show", as: :rails_health_check
+
+  resources :listings, only: %i[new create show], param: :slug
+  get "go/:slug", to: "listings#go", as: :go
+  get "logos/:slug", to: "logos#show", as: :logo
+
+  resources :payments, only: %i[show update], param: :token
+
+  get "manage/:token", to: "manage#show", as: :manage
+  post "manage/:token/raise", to: "manage#raise_bid", as: :manage_raise
+
+  get "rules", to: "pages#rules"
+  get "faq", to: "pages#faq"
+  get "terms", to: "pages#terms"
+  get "traffic", to: "traffic#index"
+
+  namespace :admin do
+    root "payments#index"
+    resources :payments, only: :index do
+      member do
+        patch :approve
+        patch :reject
+      end
+    end
+    resources :listings, only: :index do
+      member do
+        patch :hide
+        patch :unhide
+      end
+    end
+  end
+end

@@ -1,0 +1,67 @@
+<% content_for :title, "Traffic" %>
+
+<section class="panel traffic">
+  <div class="traffic-head">
+    <div>
+      <p class="eyebrow">Open stats</p>
+      <h1>Who visits rankzy</h1>
+      <p class="muted">Real visitors to this site, so you know who sees your listing. Bots are left out.</p>
+    </div>
+    <nav class="seg" aria-label="Time range">
+      <% TrafficController::RANGES.each do |key, (_, label)| %>
+        <%= link_to label, traffic_path(range: key, view: @view), class: ("active" if @range == key) %>
+      <% end %>
+    </nav>
+  </div>
+
+  <div class="tstats">
+    <div><strong class="num"><%= number_with_delimiter(@stats[:visitors]) %></strong><span>visitors</span></div>
+    <div><strong class="num"><%= number_with_delimiter(@stats[:views]) %></strong><span>page views</span></div>
+    <% if @stats[:online] >= Visit::ONLINE_MIN %>
+      <div><strong class="num"><span class="live-dot"></span><%= number_with_delimiter(@stats[:online]) %></strong><span>online now</span></div>
+    <% end %>
+    <div><strong class="num"><%= number_with_delimiter(@stats[:countries]) %></strong><span>countries</span></div>
+  </div>
+
+  <div class="traffic-body">
+    <div class="map-box">
+      <nav class="tabs" aria-label="Map">
+        <%= link_to "Pakistan", traffic_path(range: @range, view: "pk"), class: ("active" if @map.pakistan?) %>
+        <%= link_to "World", traffic_path(range: @range, view: "world"), class: ("active" unless @map.pakistan?) %>
+      </nav>
+      <%= render "traffic/map", map: @map, labels: (@map.pakistan? ? 6 : 0) %>
+      <p class="map-key"><span class="key-dot"></span> City, sized by visitors <span class="key-area"></span> Darker = more visitors</p>
+    </div>
+
+    <div class="traffic-lists">
+      <% if @map.pakistan? %>
+        <h3>Provinces</h3>
+        <% provinces = @map.areas.sort_by { |_, n| -n } %>
+        <% if provinces.empty? %><p class="muted small">No located visitors yet.</p><% end %>
+        <ol class="bars">
+          <% provinces.each do |code, n| %>
+            <li style="--w: <%= (n * 100.0 / provinces.first.last).round %>%"><span><%= TrafficMap.province_name(code) %></span><strong class="num"><%= number_with_delimiter(n) %></strong></li>
+          <% end %>
+        </ol>
+      <% else %>
+        <h3>Countries</h3>
+        <% if @countries.empty? %><p class="muted small">No located visitors yet.</p><% end %>
+        <ol class="bars">
+          <% @countries.each do |code, n| %>
+            <li style="--w: <%= (n * 100.0 / @countries.values.first).round %>%"><span><%= TrafficMap.country_name(code) %></span><strong class="num"><%= number_with_delimiter(n) %></strong></li>
+          <% end %>
+        </ol>
+      <% end %>
+
+      <h3>Cities</h3>
+      <% if @cities.empty? %><p class="muted small">No located visitors yet.</p><% end %>
+      <ol class="bars">
+        <% @cities.each do |(city, country), n| %>
+          <li style="--w: <%= (n * 100.0 / @cities.values.first).round %>%"><span><%= city %><% unless country == "PK" %> <small class="muted"><%= TrafficMap.country_name(country) %></small><% end %></span><strong class="num"><%= number_with_delimiter(n) %></strong></li>
+        <% end %>
+      </ol>
+    </div>
+  </div>
+
+  <p class="panel-note">A visitor is one browser on one day. No IP addresses are stored. Location is approximate, at city level.</p>
+</section>

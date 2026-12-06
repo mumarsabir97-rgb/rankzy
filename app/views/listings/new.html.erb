@@ -1,0 +1,64 @@
+<% content_for :title, "Claim a rank" %>
+
+<div class="form-layout">
+  <section class="card">
+    <p class="eyebrow">Step 1 of 2</p>
+    <h1>Claim a rank</h1>
+
+    <%= form_with model: @listing, url: listings_path do |f| %>
+      <%= render "shared/errors", record: @listing %>
+
+      <div class="field">
+        <%= f.label :name, "Product or business name" %>
+        <%= f.text_field :name, maxlength: 60, required: true, placeholder: "e.g. ChaiCode" %>
+      </div>
+      <div class="field">
+        <%= f.label :url, "Website or X handle" %>
+        <%= f.text_field :url, required: true, placeholder: "yourproduct.pk or @handle" %>
+        <p class="hint">Tracking and referral parameters are removed. WhatsApp, Telegram, Discord and short links aren't allowed.</p>
+      </div>
+      <div class="field">
+        <%= f.label :tagline, "One-line tagline" %>
+        <%= f.text_field :tagline, maxlength: 120, required: true, placeholder: "What does it do, in one line?" %>
+      </div>
+      <div class="field">
+        <%= f.label :category %>
+        <%= f.select :category, Listing::CATEGORIES, { include_blank: "Pick a category" }, required: true %>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <%= f.label :contact_email, "Email (private)" %>
+          <%= f.email_field :contact_email, required: true, placeholder: "you@company.pk" %>
+        </div>
+        <div class="field">
+          <%= f.label :contact_phone, "Phone / WhatsApp (private, optional)" %>
+          <%= f.telephone_field :contact_phone, placeholder: "03XX XXXXXXX" %>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="amount">Your bid (total)</label>
+        <%= render "shared/stepper", name: "amount", value: @amount, min: BidRules::MIN_CLAIM, totals: @other_totals, base: 0 %>
+      </div>
+
+      <%= f.submit "Continue to payment", class: "btn btn-primary btn-block" %>
+      <p class="muted small center">By continuing you agree to the <%= link_to "rules", rules_path %> and <%= link_to "terms", terms_path %>. Bids are not refundable.</p>
+    <% end %>
+  </section>
+
+  <aside class="card">
+    <h3>How it works</h3>
+    <ol class="steps">
+      <li>Fill in your listing and pick your bid.</li>
+      <li>Send the money by Raast, JazzCash, Easypaisa or bank transfer, then enter the transaction ID.</li>
+      <li>Once we confirm the payment, your listing goes live at its rank.</li>
+      <li>Anyone can outbid you. To climb back up, you pay only the difference.</li>
+    </ol>
+    <h3>Prices</h3>
+    <ul class="plain">
+      <li>Minimum: <strong><%= pkr(BidRules::MIN_CLAIM) %></strong></li>
+      <li>Taking #1: <strong><%= pkr(BidRules::TOP_MARGIN) %></strong> more than the current #1</li>
+      <li>Current #1 price: <strong><%= pkr(BidRules.min_for_rank(1, @other_totals)) %></strong></li>
+    </ul>
+  </aside>
+</div>

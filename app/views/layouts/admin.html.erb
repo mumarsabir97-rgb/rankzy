@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="<%= current_theme %>">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Admin · Rankzy</title>
+    <%= csrf_meta_tags %>
+    <%= stylesheet_link_tag "application" %>
+  </head>
+  <body class="admin">
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <%= link_to admin_root_path, class: "logo" do %><span class="logo-text">rankzy <small>admin</small></span><% end %>
+        <nav class="nav">
+          <%= link_to "Payments", admin_payments_path %>
+          <%= link_to "Listings", admin_listings_path %>
+          <%= link_to "View site", root_path %>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <% flash.each do |type, message| %>
+        <div class="flash flash-<%= type %>"><%= message %></div>
+      <% end %>
+      <%= yield %>
+    </main>
+  </body>
+</html>
