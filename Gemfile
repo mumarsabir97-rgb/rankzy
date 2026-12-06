@@ -7,7 +7,7 @@ gem "pg", "~> 1.5"
 gem "puma", ">= 6.0"
 gem "propshaft"
 gem "bootsnap", require: false
-gem "tzinfo-data", platforms: %i[windows jruby]
+gem "tzinfo-data" # timezone data (Asia/Karachi) on slim Linux images
 
 group :development, :test do
   gem "debug", platforms: %i[mri windows], require: "debug/prelude"

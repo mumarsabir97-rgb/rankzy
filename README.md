@@ -79,3 +79,16 @@ Health check: `GET /up`.
 - [ ] Describe it publicly as **paid advertising placement**, not a contest or prize. Nobody wins money, which keeps it clearly away from gambling/lottery rules (confirm with your lawyer)
 - [ ] Pick and register a domain (none is set in the layout yet)
 - [ ] Set up a support email and put it in the FAQ
+
+## Deploying on Railway
+
+1. New project → Deploy from GitHub repo → pick this repo. Railway builds the `Dockerfile`.
+2. In the project, add a **PostgreSQL** database (+ New → Database → PostgreSQL).
+3. In the app service → Variables, add:
+   - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` (a reference to the database above)
+   - `SECRET_KEY_BASE` = output of `bin/rails secret`
+   - `ADMIN_PASSWORD` = a strong password for `/admin`
+   - the `PAY_*` values from `.env.example`
+4. Settings → Networking → Generate Domain. Health check path: `/up`.
+
+Migrations run automatically on every deploy (`bin/docker-entrypoint` runs `db:prepare`).
