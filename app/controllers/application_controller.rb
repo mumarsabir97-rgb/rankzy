@@ -1,12 +1,12 @@
 class ApplicationController < ActionController::Base
   # Colour themes defined in application.css. Default first.
   THEMES = {
+    "gold" => "Charcoal & Gold",
     "emerald" => "Emerald & Mint",
-    "navy" => "Navy & Amber",
-    "gold" => "Charcoal & Gold"
+    "navy" => "Navy & Amber"
   }.freeze
 
-  helper_method :current_theme, :theme_preview?
+  helper_method :current_theme
 
   after_action :record_visit
 
@@ -25,17 +25,11 @@ class ApplicationController < ActionController::Base
     Rails.logger.warn("Visit not recorded: #{e.message}")
   end
 
-  # In development, ?theme=navy switches themes and remembers the choice, so they can be compared.
-  def theme_preview?
-    Rails.env.development?
-  end
-
+  # Visitors pick a theme with the switcher (?theme=navy); the choice is remembered for a year.
   def current_theme
     @current_theme ||= begin
-      if theme_preview? && THEMES.key?(params[:theme])
-        cookies[:theme] = params[:theme]
-      end
-      theme_preview? && THEMES.key?(cookies[:theme]) ? cookies[:theme] : THEMES.keys.first
+      cookies[:theme] = { value: params[:theme], expires: 1.year } if THEMES.key?(params[:theme])
+      THEMES.key?(cookies[:theme]) ? cookies[:theme] : THEMES.keys.first
     end
   end
 end

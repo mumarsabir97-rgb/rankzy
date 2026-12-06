@@ -42,6 +42,18 @@ class FlowTest < ActionDispatch::IntegrationTest
     assert_select ".claim-link", 0
   end
 
+  test "charcoal & gold is the default theme; a picked theme is remembered" do
+    get root_path
+    assert_select "html[data-theme=gold]"
+    assert_select ".theme-switcher a.active", "Charcoal & Gold"
+    get root_path(theme: "navy")
+    assert_select "html[data-theme=navy]"
+    get faq_path
+    assert_select "html[data-theme=navy]"
+    get root_path(theme: "nonsense")
+    assert_select "html[data-theme=navy]"
+  end
+
   test "full claim flow: list, pay, approve, then raise" do
     post listings_path, params: {
       listing: { name: "Kapra AI", tagline: "AI try-on", url: "kapra.pk", category: "AI", contact_email: "u@kapra.pk" },

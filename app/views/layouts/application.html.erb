@@ -50,14 +50,12 @@
       </div>
     </footer>
 
-    <% if theme_preview? %>
-      <div class="theme-switcher" aria-label="Theme preview (development only)">
-        <span>Theme</span>
-        <% ApplicationController::THEMES.each do |key, label| %>
-          <%= link_to label, url_for(request.query_parameters.merge(theme: key)), class: ("active" if current_theme == key) %>
-        <% end %>
-      </div>
-    <% end %>
+    <div class="theme-switcher" aria-label="Colour theme">
+      <span>Theme</span>
+      <% ApplicationController::THEMES.each do |key, label| %>
+        <%= link_to label, url_for(request.query_parameters.merge(theme: key)), class: ("active" if current_theme == key), rel: "nofollow" %>
+      <% end %>
+    </div>
 
     <script>
       // +/- stepper and live "you'd land at #N" hint. Plain JS, no build step.
