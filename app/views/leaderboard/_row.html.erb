@@ -4,16 +4,17 @@
     <span>#<%= rank %></span>
     <% if full %><%= rank_change_tag(change) %><% end %>
   </div>
-  <%= avatar_for(listing, size: rank == 1 ? "xl" : "lg") %>
+  <%= avatar_for(listing, size: rank == 1 ? "lg" : "md") %>
   <div class="lrow-body">
-    <%= link_to listing.name, listing_path(listing), class: "lrow-name" %>
+    <div class="lrow-title">
+      <%= link_to listing.name, listing_path(listing), class: "lrow-name" %>
+      <span class="lrow-cat"><%= listing.category %></span>
+    </div>
     <p class="lrow-tagline"><%= listing.tagline %></p>
     <p class="lrow-meta">
       <% if listing.activated_at %><span><%= ago_tag(listing.activated_at) %></span><% end %>
       <span><%= link_to listing.host, go_path(listing.slug), class: "host", rel: "nofollow sponsored", target: "_blank" %></span>
       <span><%= number_with_delimiter(listing.clicks_count) %> clicks</span>
-      <span><%= listing.category %></span>
-      <span><%= link_to "see details", listing_path(listing) %></span>
     </p>
   </div>
   <div class="lrow-side">

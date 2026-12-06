@@ -46,7 +46,8 @@ module ApplicationHelper
   # The initials colour comes from the name, so it never changes for a listing.
   def avatar_for(listing, size: "md")
     hue = Zlib.crc32(listing.name.to_s) % 360
-    initials = listing.name.to_s.scan(/[[:alnum:]]+/).first(2).map { |w| w[0] }.join.upcase.presence || "?"
+    words = listing.name.to_s.gsub(/([[:lower:]])([[:upper:]])/, '\1 \2').scan(/[[:alnum:]]+/) # "DostDesk" -> Dost Desk
+    initials = words.first(2).map { |w| w[0] }.join.upcase.presence || "?"
     logo = if listing.logo_updated_at
       tag.img(src: logo_path(listing.slug, v: listing.logo_updated_at.to_i), alt: "", loading: "lazy", decoding: "async",
               onerror: "this.parentNode.classList.remove('has-logo');this.remove()")

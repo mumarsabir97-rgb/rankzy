@@ -63,6 +63,17 @@ Manual mode is built so a gateway plugs in without touching the ranking logic:
 
 Every local gateway needs an FBR NTN and a Pakistani business bank account before it gives you live keys.
 
+## Test data
+
+```bash
+bin/rails demo:load               # 30 listings with bids over 60 days, plus 30 days of visitors
+bin/rails demo:load COUNT=80      # more listings
+bin/rails demo:load VISITS=0      # listings only, no visitors
+bin/rails demo:clear              # removes only what demo:load added
+```
+
+On production both refuse unless you add `DEMO_OK=1` (visitors would see the fake data).
+
 ## Deploying
 
 The app is set up for Railway (see below). Anywhere else needs: Ruby 3.2+, Postgres, the env vars above,
