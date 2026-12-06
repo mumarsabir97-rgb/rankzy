@@ -9,6 +9,11 @@ module ApplicationHelper
     root_path({ board: (board == "today" ? "today" : nil), category: category, page: page }.compact)
   end
 
+  # Header link; marks the current page for styling and screen readers.
+  def nav_link(label, path, active)
+    link_to label, path, class: ("active" if active), aria: { current: ("page" if active) }
+  end
+
   def status_badge(status)
     tag.span(status.to_s.humanize, class: "badge badge-#{status}")
   end

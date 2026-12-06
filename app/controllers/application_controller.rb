@@ -6,7 +6,7 @@ class ApplicationController < ActionController::Base
     "navy" => "Navy & Amber"
   }.freeze
 
-  helper_method :current_theme
+  helper_method :current_theme, :price_to_take_top
 
   after_action :record_visit
 
@@ -23,6 +23,11 @@ class ApplicationController < ActionController::Base
     Visit.record(request, GeoLookup.from(request))
   rescue ActiveRecord::ActiveRecordError => e
     Rails.logger.warn("Visit not recorded: #{e.message}")
+  end
+
+  # Shown in the header on every page: the lowest bid that takes #1 right now.
+  def price_to_take_top
+    @price_to_take_top ||= BidRules.min_for_rank(1, Listing.active_totals)
   end
 
   # Visitors pick a theme with the switcher (?theme=navy); the choice is remembered for a year.

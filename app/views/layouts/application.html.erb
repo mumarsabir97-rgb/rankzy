@@ -20,13 +20,21 @@
           <svg class="logo-mark" viewBox="0 0 28 28" aria-hidden="true"><rect class="logo-bg" width="28" height="28" rx="7"/><path d="M6 19.5l5-5 3.5 3.5L22 10.5" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.5 10.5H22V15" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span class="logo-text">rankzy</span>
         <% end %>
-        <nav class="nav">
-          <%= link_to "Board", root_path %>
-          <%= link_to "Today", root_path(board: "today") %>
-          <%= link_to "Rules", rules_path %>
-          <%= link_to "FAQ", faq_path %>
-          <%= link_to "List your product", new_listing_path, class: "btn btn-primary btn-sm" %>
+        <% on_board = controller_name == "leaderboard" %>
+        <nav class="nav-pills" aria-label="Main">
+          <%= nav_link "Board", root_path, on_board && params[:board] != "today" %>
+          <%= nav_link "Today", root_path(board: "today"), on_board && params[:board] == "today" %>
+          <%= nav_link "Traffic", traffic_path, controller_name == "traffic" %>
+          <%= nav_link "Rules", rules_path, current_page?(rules_path) %>
+          <%= nav_link "FAQ", faq_path, current_page?(faq_path) %>
         </nav>
+        <div class="nav-actions">
+          <%= link_to new_listing_path(rank: 1), class: "top-chip", title: "Lowest bid that takes #1 right now" do %>
+            <span class="top-chip-label">#1 now</span>
+            <strong class="num"><%= pkr(price_to_take_top) %></strong>
+          <% end %>
+          <%= link_to "List your product", new_listing_path, class: "btn btn-primary btn-sm" %>
+        </div>
       </div>
     </header>
 
