@@ -4,6 +4,7 @@ class LeaderboardController < ApplicationController
   def index
     @board = params[:board] == "today" ? "today" : "all"
     @category = Listing::CATEGORIES.include?(params[:category]) ? params[:category] : nil
+    @q = params[:q].to_s.squish.first(60).presence
     @page = [ params[:page].to_i, 1 ].max
     offset = (@page - 1) * PER_PAGE
 
@@ -16,7 +17,7 @@ class LeaderboardController < ApplicationController
     @start_rank = offset + 1
     @total_pages = [ (@total_count.to_f / PER_PAGE).ceil, 1 ].max
     @all_totals = Listing.active_totals
-    @show_claim_prices = @board == "all" && @category.nil?
+    @show_claim_prices = @board == "all" && @category.nil? && @q.nil?
 
     @changes = Listing.rank_changes if @show_claim_prices
     @top = Listing.ranked.first
@@ -24,6 +25,10 @@ class LeaderboardController < ApplicationController
     @today_top = rows_for(today_scope.group(:listing_id).order(today_order).limit(5).sum(:amount))
     @ticker = Payment.approved.includes(:listing).order(approved_at: :desc).limit(12)
     @current_ranks = Listing.ranked.pluck(:id).each_with_index.to_h { |id, i| [ id, i + 1 ] }
+    # Search results show each listing's real place on the board, not its place in the results.
+    @real_ranks = if @q
+      @board == "today" ? today_scope.group(:listing_id).order(today_order).pluck(:listing_id).each_with_index.to_h { |id, i| [ id, i + 1 ] } : @current_ranks
+    end
     @stats = {
       listings: Listing.active.count,
       raised: Payment.approved.sum(:amount),
@@ -41,6 +46,7 @@ class LeaderboardController < ApplicationController
   def load_all_time_board(offset)
     scope = Listing.active
     scope = scope.where(category: @category) if @category
+    scope = scope.merge(search(@q)) if @q
     @total_count = scope.count
     @rows = scope.order(total_amount: :desc, activated_at: :asc, id: :asc)
                  .limit(PER_PAGE).offset(offset)
@@ -51,9 +57,19 @@ class LeaderboardController < ApplicationController
   def load_today_board(offset)
     scope = today_scope
     scope = scope.where(listings: { category: @category }) if @category
+    scope = scope.merge(search(@q)) if @q
 
     @total_count = scope.distinct.count(:listing_id)
     @rows = rows_for(scope.group(:listing_id).order(today_order).limit(PER_PAGE).offset(offset).sum(:amount))
+  end
+
+  # Name, tagline, category or website contains the words, in any case. Every word must match somewhere.
+  def search(q)
+    t = Listing.arel_table
+    q.split.first(5).reduce(Listing.all) do |scope, word|
+      like = "%#{Listing.sanitize_sql_like(word)}%"
+      scope.where(t[:name].matches(like).or(t[:tagline].matches(like)).or(t[:category].matches(like)).or(t[:url].matches(like)))
+    end
   end
 
   def today_scope

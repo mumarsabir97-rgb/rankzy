@@ -92,10 +92,10 @@ code { background: var(--card-2); color: var(--ink); padding: .1rem .4rem; borde
 .top-chip strong { color: var(--accent); }
 .top-chip-label { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .top-chip:hover { border-color: var(--gold); text-decoration: none; }
-.theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 999px;
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 999px;
                 color: var(--ink-2); border: 1px solid var(--line); transition: border-color .15s, color .15s; }
-.theme-toggle:hover { color: var(--ink); border-color: var(--ink-2); }
-.theme-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn:hover { color: var(--ink); border-color: var(--ink-2); text-decoration: none; }
+.icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .icon-sun, [data-theme="dark"] .icon-moon { display: none; }
 [data-theme="dark"] .icon-sun { display: block; }
 main.wrap { padding-top: 24px; padding-bottom: 72px; }
@@ -196,6 +196,7 @@ main.wrap { padding-top: 24px; padding-bottom: 72px; }
 
 /* Board */
 .board-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+.board-main { scroll-margin-top: 84px; }
 .board-controls { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 16px; }
 .seg-toggle { display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--card-2); }
 .seg-toggle a { display: inline-flex; align-items: center; gap: 7px; padding: 8px 18px; border-radius: 999px; color: var(--muted); font-weight: 600; font-size: .9rem;
@@ -205,6 +206,20 @@ main.wrap { padding-top: 24px; padding-bottom: 72px; }
 .seg-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); }
 .seg-toggle a.active .pulse-dot { background: var(--on-gold); }
+/* Search box above the board */
+.board-search { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 560px; padding: 5px 5px 5px 16px; border: 1px solid var(--line);
+                border-radius: 999px; background: var(--card); transition: border-color .15s, box-shadow .15s; }
+.board-search:focus-within { border-color: var(--gold); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 18%, transparent); }
+.board-search > svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
+.board-controls .board-search input { flex: 1; min-width: 0; width: auto; padding: 8px 0; border: 0; border-radius: 0; background: none; font-size: .95rem; }
+.board-controls .board-search input:focus { outline: none; box-shadow: none; }
+.board-search input::-webkit-search-cancel-button { display: none; }
+.search-clear { flex: none; padding: 4px 8px; color: var(--muted); font-size: .85rem; font-weight: 500; }
+.search-clear:hover { color: var(--ink); }
+.search-summary { margin: -4px 4px 12px; color: var(--muted); font-size: .9rem; }
+.search-summary strong { color: var(--ink); font-weight: 600; }
+.empty-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+
 /* Categories: one row of pills that scrolls sideways. */
 .cat-pills { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .cat-pills::-webkit-scrollbar { display: none; }
@@ -555,13 +570,14 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .detail-card.boost { order: 2; }
   .detail-card.nearby-card { order: 4; }
 }
-/* Phones: the nav becomes a second row that scrolls sideways. */
-@media (max-width: 720px) {
+/* Tablets and phones: the nav becomes a second row that scrolls sideways. */
+@media (max-width: 860px) {
   .header-inner { grid-template-columns: auto auto; height: auto; padding-top: 10px; padding-bottom: 8px; row-gap: 8px; }
   .nav-pills { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; overflow-x: auto; scrollbar-width: none; }
   .nav-pills::-webkit-scrollbar { display: none; }
   .nav-pills a { flex: 1 0 auto; text-align: center; padding: 6px 12px; }
   .rail { grid-template-columns: minmax(0, 1fr); }
+  .board-main { scroll-margin-top: 124px; }
 }
 @media (max-width: 640px) {
   main.wrap { padding-top: 16px; }
@@ -596,7 +612,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .traffic-head, .map-box, .traffic-lists { padding-left: 16px; padding-right: 16px; }
 }
 @media (max-width: 360px) {
-  .theme-toggle { width: 34px; height: 34px; }
+  .icon-btn { width: 34px; height: 34px; }
   .btn-list { padding-left: .8rem; padding-right: .8rem; }
 }
 

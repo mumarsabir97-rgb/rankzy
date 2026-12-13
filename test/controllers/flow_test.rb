@@ -56,6 +56,50 @@ class FlowTest < ActionDispatch::IntegrationTest
     assert_select "html[data-theme=dark]"
   end
 
+  test "search finds listings by name, tagline, category or website and shows their real rank" do
+    create_listing(name: "Alpha Pay", total: 9_000, tagline: "Wallet for students", category: "Fintech", url: "alphapay.pk")
+    create_listing(name: "Chai Spot", total: 5_000, tagline: "Tea delivery in Lahore", category: "Food & Delivery", url: "chaispot.pk")
+    create_listing(name: "Kitab", total: 3_000, tagline: "Second-hand books", category: "Education", url: "kitab-ghar.pk")
+
+    get root_path(q: "chai")
+    assert_select ".lrow", 1
+    assert_select ".lrow .lrow-rank", /#2/          # its place on the board, not #1 of the results
+    assert_select ".lrow.tier-2"
+    assert_select ".claim-link", 0                   # claim prices only on the full board
+    assert_select ".search-summary", /1 listing matching “chai”/
+
+    get root_path(q: "LAHORE")                       # tagline, any case
+    assert_select ".lrow-name", "Chai Spot"
+    get root_path(q: "kitab-ghar")                   # website
+    assert_select ".lrow-name", "Kitab"
+    get root_path(q: "fintech")                      # category
+    assert_select ".lrow-name", "Alpha Pay"
+    get root_path(q: "tea lahore")                   # every word must match
+    assert_select ".lrow", 1
+    get root_path(q: "tea karachi")
+    assert_select ".lrow", 0
+    assert_select ".empty-title", /Nothing matches “tea karachi”/
+    get root_path(q: "100%")                         # % is a character, not a wildcard
+    assert_select ".lrow", 0
+
+    get root_path(q: "chai", category: "Education")  # search inside a category
+    assert_select ".lrow", 0
+    assert_select ".cat-pills a[href=?]", root_path(category: "Fintech", q: "chai")
+  end
+
+  test "search on the Today board ranks by today's bids" do
+    a = create_listing(name: "Alpha", total: 9_000)
+    b = create_listing(name: "Beta Books", total: 2_000)
+    Payment.update_all(approved_at: 2.days.ago)
+    credit(a, 1_000)
+    credit(b, 3_000)
+
+    get root_path(board: "today", q: "beta")
+    assert_select ".lrow", 1
+    assert_select ".lrow .lrow-rank", /#1/
+    assert_select ".lrow-amt", "Rs 3,000"
+  end
+
   test "pages carry the logo, favicons and a share image" do
     get root_path
     assert_select ".site-header .logo svg.mark"

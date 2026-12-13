@@ -66,7 +66,17 @@
 <div class="board-layout">
   <section class="board-main" aria-labelledby="board-heading">
     <h2 id="board-heading" class="sr-only">Leaderboard</h2>
+    <% if @q %><script>document.addEventListener("DOMContentLoaded", function () { document.getElementById("board-heading").parentElement.scrollIntoView(); });</script><% end %>
     <div class="board-controls">
+      <%= form_with url: root_path, method: :get, class: "board-search", role: "search", data: { board_search: true } do %>
+        <% if @board == "today" %><input type="hidden" name="board" value="today"><% end %>
+        <% if @category %><input type="hidden" name="category" value="<%= @category %>"><% end %>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <label for="search" class="sr-only">Search listings</label>
+        <input type="search" id="search" name="q" value="<%= @q %>" placeholder="Search by name, category or website" maxlength="60" autocomplete="off" enterkeyhint="search">
+        <% if @q %><%= link_to "Clear", board_path_for(q: nil), class: "search-clear", aria: { label: "Clear search" } %><% end %>
+        <button type="submit" class="btn btn-sm">Search</button>
+      <% end %>
       <nav class="seg-toggle" aria-label="Board">
         <%= link_to board_path_for(board: "all"), class: ("active" if @board == "all"), aria: { current: ("page" if @board == "all") } do %>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg>All-time
@@ -83,7 +93,22 @@
       </nav>
     </div>
 
-    <% if @rows.empty? %>
+    <% if @q && @total_count.positive? %>
+      <p class="search-summary" aria-live="polite">
+        <%= pluralize(@total_count, "listing") %> matching <strong>“<%= @q %>”</strong><% if @category %> in <%= @category %><% end %><%= " today" if @board == "today" %>
+      </p>
+    <% end %>
+
+    <% if @rows.empty? && @q %>
+      <div class="empty">
+        <p class="empty-title">Nothing matches “<%= @q %>”.</p>
+        <p class="muted">Try a shorter word, a website like <em>dukaan.pk</em>, or a category.</p>
+        <div class="empty-actions">
+          <%= link_to "Clear search", board_path_for(q: nil, category: nil), class: "btn" %>
+          <%= link_to "List your product", new_listing_path, class: "btn btn-primary" %>
+        </div>
+      </div>
+    <% elsif @rows.empty? %>
       <div class="empty">
         <p class="empty-title">No listings here yet.</p>
         <p class="muted">The top spot is open. Listings start at <%= pkr(BidRules::MIN_CLAIM) %>.</p>
@@ -92,7 +117,7 @@
     <% else %>
       <ol class="lboard">
         <% @rows.each_with_index do |(listing, amount), i| %>
-          <% rank = @start_rank + i %>
+          <% rank = @real_ranks ? @real_ranks.fetch(listing.id, @start_rank + i) : @start_rank + i %>
           <%= render "leaderboard/row", listing: listing, amount: amount, rank: rank, full: full, amount_label: (@board == "today" ? "Bid today" : "Total"),
                      change: (@changes[listing.id] if full),
                      claim_price: (BidRules.min_for_rank(rank, @all_totals) if full) %>
@@ -131,7 +156,7 @@
     <div class="panel rail-card">
       <div class="rail-head">
         <h3>Biggest bids today</h3>
-        <%= link_to "See all", board_path_for(board: "today", category: nil) %>
+        <%= link_to "See all", board_path_for(board: "today", category: nil, q: nil) %>
       </div>
       <% if @today_top.empty? %>
         <p class="muted small">No bids since midnight (PKT) yet.</p>
@@ -180,6 +205,8 @@
 </div>
 
 <script>
+  if (location.hash === "#search") { var box = document.getElementById("search"); if (box) { box.focus(); box.select(); } }
+
   // Hero: "Claim rank" waits for a website or handle, and shows a spinner while the claim form loads.
   (function () {
     var form = document.querySelector("[data-hero-form]");

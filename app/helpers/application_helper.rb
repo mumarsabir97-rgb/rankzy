@@ -5,8 +5,8 @@ module ApplicationHelper
     "Rs #{number_with_delimiter(amount.to_i)}"
   end
 
-  def board_path_for(board: @board, category: @category, page: nil)
-    root_path({ board: (board == "today" ? "today" : nil), category: category, page: page }.compact)
+  def board_path_for(board: @board, category: @category, q: @q, page: nil)
+    root_path({ board: (board == "today" ? "today" : nil), category: category, q: q, page: page }.compact)
   end
 
   # Header link; marks the current page for styling and screen readers.
