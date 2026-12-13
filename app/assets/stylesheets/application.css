@@ -198,19 +198,17 @@ main.wrap { padding-top: 24px; padding-bottom: 72px; }
 .live-strip .sep { color: var(--line); }
 .live-strip a { font-weight: 600; }
 
-/* Latest bids: one compact line that slides sideways on a loop, and stops while hovered */
+/* Latest bids: one compact line that slides sideways on a loop. Hover stops it and lets you scroll it. */
 .ticker { display: flex; align-items: center; gap: 4px; padding: 6px; margin-bottom: 28px; background: var(--card); border: 1px solid var(--line);
           border-radius: 999px; overflow: hidden; }
 .ticker-label { flex: none; display: flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: var(--card-2);
                 color: var(--ink); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
 .ticker-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); animation: pulse 2s ease-out infinite; }
-.ticker-track { flex: 1; min-width: 0; display: flex; overflow: hidden; scrollbar-width: none;
+.ticker-track { flex: 1; min-width: 0; display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
                 -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 92%, transparent); }
 .ticker-track::-webkit-scrollbar { display: none; }
-.ticker-rail { display: flex; flex: none; animation: ticker-slide var(--ticker-dur, 40s) linear infinite; }
+.ticker-rail { display: flex; flex: none; }
 .ticker-set { display: flex; flex: none; gap: 2px; padding-right: 2px; }
-.ticker:hover .ticker-rail, .ticker:focus-within .ticker-rail { animation-play-state: paused; }
-@keyframes ticker-slide { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .tick { flex: none; display: flex; gap: 7px; align-items: center; padding: 4px 14px 4px 6px; border-radius: 999px; color: var(--muted);
         white-space: nowrap; font-size: .84rem; transition: background-color .15s; }
 .tick:hover { background: var(--row-hover); text-decoration: none; }
@@ -685,6 +683,5 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .lrow:hover { transform: none; }
   /* No sliding: the latest bids sit still and scroll by hand, shown once. */
-  .ticker-track { overflow-x: auto; }
   .ticker-set[aria-hidden], .tick-dup { display: none; }
 }

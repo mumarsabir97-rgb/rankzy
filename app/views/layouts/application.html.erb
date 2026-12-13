@@ -111,6 +111,50 @@
         });
       });
 
+      // Latest-bids ticker: slides left on a loop. Hovering (or focus, or a finger on it) stops it, and the wheel
+      // or trackpad scrolls it; when you let go it carries on from where you left it. The track holds the list
+      // twice, so jumping back by one set's width looks the same and the loop never ends.
+      document.querySelectorAll("[data-ticker]").forEach(function (track) {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        var set = track.querySelector(".ticker-set");
+        var secs = parseFloat(track.dataset.tickerSecs) || 96; // time to slide past one set
+        var pos = 0, last = null, hover = false, focus = false, touch = false, touchTimer;
+        function paused() { return hover || focus || touch; }
+        function wrap(x) { var w = set.offsetWidth; if (w <= 0) return x; x = x % w; return x < 0 ? x + w : x; }
+        function frame(t) {
+          if (last !== null && !paused() && !document.hidden) {
+            pos = wrap(pos + set.offsetWidth / secs * Math.min(t - last, 100) / 1000);
+            track.scrollLeft = pos;
+          }
+          last = t;
+          requestAnimationFrame(frame);
+        }
+        // While stopped, scrolling by hand also wraps around, so it never hits an end.
+        track.addEventListener("scroll", function () {
+          if (!paused()) return;
+          var w = set.offsetWidth;
+          if (track.scrollLeft >= w || track.scrollLeft <= 0) track.scrollLeft = wrap(track.scrollLeft) || w;
+          pos = track.scrollLeft;
+        });
+        // A mouse wheel only scrolls up and down: turn it sideways while over the ticker.
+        track.addEventListener("wheel", function (e) {
+          var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+          if (!d) return;
+          e.preventDefault();
+          pos = wrap(track.scrollLeft + d * (e.deltaMode === 1 ? 16 : 1));
+          track.scrollLeft = pos;
+        }, { passive: false });
+        track.addEventListener("mouseenter", function () { hover = true; });
+        track.addEventListener("mouseleave", function () { hover = false; pos = track.scrollLeft; });
+        track.addEventListener("focusin", function () { focus = true; });
+        track.addEventListener("focusout", function () { focus = false; pos = track.scrollLeft; });
+        track.addEventListener("touchstart", function () { clearTimeout(touchTimer); touch = true; }, { passive: true });
+        track.addEventListener("touchend", function () {
+          touchTimer = setTimeout(function () { touch = false; pos = track.scrollLeft; }, 1500);
+        });
+        requestAnimationFrame(frame);
+      });
+
       // +/- stepper and live "you'd land at #N" hint. Plain JS, no build step.
       document.querySelectorAll("[data-stepper]").forEach(function (box) {
         var input = box.querySelector("input");

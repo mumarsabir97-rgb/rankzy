@@ -64,10 +64,10 @@
 <% if @ticker.any? %>
   <div class="ticker" aria-label="Latest bids">
     <span class="ticker-label"><span class="ticker-dot" aria-hidden="true"></span>Live</span>
-    <%# Two identical sets side by side, slid left by half: the loop never jumps. Short lists repeat to fill the bar. %>
+    <%# Two identical sets side by side, so the loop never jumps (the script in the layout moves it). Short lists repeat to fill the bar. %>
     <% set = @ticker.to_a * (8.0 / @ticker.size).ceil %>
-    <div class="ticker-track">
-      <div class="ticker-rail" style="--ticker-dur: <%= set.size * 4 %>s">
+    <div class="ticker-track" data-ticker data-ticker-secs="<%= set.size * 8 %>">
+      <div class="ticker-rail">
         <% 2.times do |copy| %>
           <div class="ticker-set"<%= ' aria-hidden="true"'.html_safe if copy == 1 %>>
             <% set.each_with_index do |p, i| %>
