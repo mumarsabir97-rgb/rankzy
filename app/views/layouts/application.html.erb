@@ -8,6 +8,17 @@
     <meta name="description" content="Rankzy is Pakistan's public pay-to-rank leaderboard for products and businesses. Claim a rank in rupees. Anyone can outbid you.">
     <meta property="og:title" content="Rankzy — bid high, rank higher">
     <meta property="og:description" content="Pakistan's public pay-to-rank leaderboard. Claim a rank. Anyone can outbid you.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Rankzy">
+    <meta property="og:url" content="<%= request.original_url %>">
+    <meta property="og:image" content="<%= request.base_url %>/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Rankzy: bid high, rank higher">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="icon" href="/icon.png" type="image/png" sizes="512x512">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <%= csrf_meta_tags %>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +29,7 @@
     <header class="site-header">
       <div class="wrap header-inner">
         <%= link_to root_path, class: "logo", aria: { label: "Rankzy home" } do %>
-          <span class="wordmark">rankzy<span class="wordmark-dot"></span></span>
+          <%= render "shared/mark" %><span class="wordmark">rankzy</span>
         <% end %>
         <% on_board = controller_name == "leaderboard" %>
         <nav class="nav-pills" aria-label="Main">
@@ -54,7 +65,7 @@
     <footer class="site-footer">
       <div class="wrap footer-inner">
         <div class="footer-about">
-          <span class="wordmark">rankzy<span class="wordmark-dot"></span></span>
+          <span class="logo"><%= render "shared/mark" %><span class="wordmark">rankzy</span></span>
           <p class="footer-tag">Bid high. Rank higher.</p>
           <p>Pakistan's public pay-to-rank leaderboard. Prices in Pakistani rupees, times in PKT.</p>
         </div>

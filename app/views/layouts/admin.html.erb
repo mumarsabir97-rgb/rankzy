@@ -5,13 +5,14 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="robots" content="noindex">
     <title>Admin · Rankzy</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <%= csrf_meta_tags %>
     <%= stylesheet_link_tag "application" %>
   </head>
   <body class="admin">
     <header class="site-header">
       <div class="wrap header-inner">
-        <%= link_to admin_root_path, class: "logo" do %><span class="logo-text">rankzy <small>admin</small></span><% end %>
+        <%= link_to admin_root_path, class: "logo" do %><%= render "shared/mark" %><span class="logo-text">rankzy <small>admin</small></span><% end %>
         <nav class="nav-pills" aria-label="Admin">
           <%= nav_link "Payments", admin_payments_path, controller_name == "payments" %>
           <%= nav_link "Listings", admin_listings_path, controller_name == "listings" %>

@@ -56,6 +56,15 @@ class FlowTest < ActionDispatch::IntegrationTest
     assert_select "html[data-theme=dark]"
   end
 
+  test "pages carry the logo, favicons and a share image" do
+    get root_path
+    assert_select ".site-header .logo svg.mark"
+    assert_select "link[rel=icon][href='/icon.svg']"
+    assert_select "link[rel=apple-touch-icon][href='/apple-touch-icon.png']"
+    assert_select "meta[property='og:image'][content=?]", "http://www.example.com/og-image.png"
+    %w[icon.svg icon.png apple-touch-icon.png og-image.png].each { |f| assert File.exist?(Rails.public_path.join(f)), f }
+  end
+
   test "the hero offers the price to take #1 and hands the website and amount to the claim form" do
     Listing.create!(name: "Top", tagline: "x", url: "top.pk", category: "AI", contact_email: "a@top.pk",
                     status: "active", total_amount: 3_000, activated_at: 1.day.ago)
