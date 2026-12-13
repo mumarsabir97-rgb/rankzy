@@ -124,7 +124,6 @@
         }
         read();
         var hint = document.getElementById(box.dataset.hint);
-        var rankEl = document.getElementById(box.dataset.rankEl || ""); // optional: shows "#N" for the current amount
         var isText = input.type === "text";
         function fmt(n) { return "Rs " + n.toLocaleString("en-US"); }
         // Commas are much narrower than digits, so they count as a third of a "ch".
@@ -135,14 +134,10 @@
         }
         function update() {
           var v = parseInt(String(input.value).replace(/,/g, ""), 10) || 0;
-          var rank = totals.filter(function (t) { return t >= v; }).length + 1;
-          if (rankEl) rankEl.textContent = "#" + rank;
           if (!hint) return;
+          var rank = totals.filter(function (t) { return t >= v; }).length + 1;
           var pay = Math.max(v - base, 0);
-          var topMin = parseInt(box.dataset.topMin || "0", 10); // optional: #1 needs a margin over the current #1
-          if (v < min) hint.textContent = "Minimum is " + fmt(min);
-          else if (topMin && totals.length && v > totals[0] && v < topMin) hint.textContent = "Taking #1 needs at least " + fmt(topMin);
-          else hint.textContent = "Lands at about #" + rank + (base > 0 ? " · you pay " + fmt(pay) + " now" : "");
+          hint.textContent = v < min ? "Minimum is " + fmt(min) : "Lands at about #" + rank + (base > 0 ? " · you pay " + fmt(pay) + " now" : "");
         }
         box.querySelectorAll("[data-delta]").forEach(function (btn) {
           btn.addEventListener("click", function () {

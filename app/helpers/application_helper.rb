@@ -5,6 +5,15 @@ module ApplicationHelper
     "Rs #{number_with_delimiter(amount.to_i)}"
   end
 
+  # Compact rupees for tight spaces: Rs 950, Rs 4,500, Rs 42.8k, Rs 1.2M.
+  def pkr_short(amount)
+    n = amount.to_i
+    if n >= 1_000_000 then "Rs #{(n / 1_000_000.0).round(1).to_s.delete_suffix('.0')}M"
+    elsif n >= 10_000 then "Rs #{(n / 1_000.0).round(1).to_s.delete_suffix('.0')}k"
+    else pkr(n)
+    end
+  end
+
   def board_path_for(board: @board, category: @category, q: @q, page: nil)
     root_path({ board: (board == "today" ? "today" : nil), category: category, q: q, page: page }.compact)
   end

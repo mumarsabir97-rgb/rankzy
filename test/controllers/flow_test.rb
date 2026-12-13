@@ -109,18 +109,23 @@ class FlowTest < ActionDispatch::IntegrationTest
     %w[icon.svg icon.png apple-touch-icon.png og-image.png].each { |f| assert File.exist?(Rails.public_path.join(f)), f }
   end
 
-  test "the hero offers the price to take #1 and hands the website and amount to the claim form" do
+  test "the hero lets you pick a spot at its real price and hands it to the claim form" do
     Listing.create!(name: "Top", tagline: "x", url: "top.pk", category: "AI", contact_email: "a@top.pk",
                     status: "active", total_amount: 3_000, activated_at: 1.day.ago)
     get root_path
-    assert_select "form.hero-form[action=?][method=get]", new_listing_path
-    assert_select ".hero-form input[name=amount][value=?]", "3,500"
-    assert_select ".hero-form input[name=url][required]"
+    assert_select "form.spot-card[action=?][method=get]", new_listing_path
+    # One listing on the board: only #1 and the next free spot (#2) can be picked.
+    assert_select ".spot-option input[name=rank]", 2
+    assert_select ".spot-option input[name=rank][value='1'][checked][data-price='3500']"
+    assert_select ".spot-option input[name=rank][value='2'][data-price='1000']"
+    assert_select "[data-hero-label]", "Claim #1 for Rs 3,500"
+    assert_select ".spot-card input[name=url][required]"
     assert_select ".cat-pills a", Listing::CATEGORIES.size + 1
 
-    get new_listing_path(url: "kapra.pk", amount: "3,500")
+    get new_listing_path(url: "kapra.pk", rank: "1")
     assert_response :success
     assert_select "input[name=amount][value='3500']"
+    assert_select "input[name='listing[url]'][value='kapra.pk']"
   end
 
   test "listing page: standing, claim price for visitors, nearby listings and running totals" do

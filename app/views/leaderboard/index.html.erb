@@ -3,33 +3,51 @@
 <% t = @traffic[:stats] %>
 
 <section class="hero" aria-labelledby="hero-heading">
-  <h1 id="hero-heading" class="hero-eyebrow">Pakistan's pay-to-rank leaderboard</h1>
-  <%= form_with url: new_listing_path, method: :get, class: "hero-form", data: { hero_form: true } do %>
-    <div class="hero-title">
-      <span>Claim <span id="hero-rank">#1</span> for</span>
-      <span class="hero-stepper" data-stepper data-autosize data-step="<%= BidRules::STEP %>" data-min="<%= BidRules::MIN_CLAIM %>"
-            data-totals="<%= @all_totals.first(1000).to_json %>" data-base="0" data-top-min="<%= @price_for_top %>"
-            data-hint="hero-hint" data-rank-el="hero-rank">
-        <button type="button" class="step-btn" data-delta="-1" aria-label="Lower the bid by <%= pkr(BidRules::STEP) %>">−</button>
-        <label class="hero-amt">
-          <span>Rs</span>
-          <input type="text" name="amount" value="<%= number_with_delimiter(@price_for_top) %>" inputmode="numeric" autocomplete="off" aria-label="Bid amount in rupees">
-        </label>
-        <button type="button" class="step-btn" data-delta="1" aria-label="Raise the bid by <%= pkr(BidRules::STEP) %>">+</button>
-      </span>
+  <div class="hero-copy">
+    <p class="hero-eyebrow">Pakistan's pay-to-rank leaderboard</p>
+    <h1 id="hero-heading" class="hero-heading">Bid high.<br><span>Rank higher.</span></h1>
+    <p class="hero-lead">Put your product on Pakistan's public leaderboard. Your bid sets your rank, and anyone can outbid you, so the top spots always go to whoever wants them most.</p>
+    <ul class="hero-facts">
+      <li><strong>From <%= pkr(BidRules::MIN_CLAIM) %></strong> one-time, no subscription</li>
+      <li><strong>Raast, JazzCash, Easypaisa</strong> or bank transfer</li>
+      <li><strong>Outbid?</strong> Climb back by paying only the difference</li>
+    </ul>
+  </div>
+
+  <%= form_with url: new_listing_path, method: :get, class: "spot-card", data: { hero_form: true } do %>
+    <fieldset class="spot-picker">
+      <legend>Pick your spot</legend>
+      <div class="spot-options">
+        <% @spots.each_with_index do |(rank, price), i| %>
+          <label class="spot-option">
+            <input type="radio" name="rank" value="<%= rank %>" <%= "checked" if i.zero? %> data-price="<%= price %>">
+            <span class="spot-rank">#<%= rank %></span>
+            <span class="spot-price num"><span class="spot-rs">Rs </span><%= pkr_short(price).delete_prefix("Rs ") %></span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+
+    <%# Live preview: the visitor's own card at the spot they picked. %>
+    <div class="spot-preview tier-1" data-spot-preview aria-hidden="true">
+      <span class="avatar avatar-md spot-avatar" style="--h: 38" data-preview-initial>?</span>
+      <div class="spot-preview-body">
+        <span class="lrow-rank num"><svg class="crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8Z"/></svg><span data-preview-rank>#1</span></span>
+        <span class="spot-preview-name" data-preview-name>yourbrand.pk</span>
+      </div>
+      <strong class="lrow-amt num" data-preview-price><%= pkr(@spots.first.last) %></strong>
     </div>
-    <p id="hero-hint" class="hero-hint" aria-live="polite"></p>
 
     <div class="hero-input">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg>
       <label for="hero-url" class="sr-only">Your product's website, or an X handle</label>
-      <input type="text" id="hero-url" name="url" placeholder="Your product URL or @handle" required
-             autocomplete="url" autocapitalize="off" spellcheck="false" maxlength="300">
+      <input type="text" id="hero-url" name="url" placeholder="Your website or @handle" required
+             autocomplete="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="300">
     </div>
     <button type="submit" class="btn btn-primary btn-hero" data-hero-submit>
-      <span class="btn-label">Claim rank</span><span class="spinner" aria-hidden="true"></span>
+      <span class="btn-label" data-hero-label>Claim #1 for <%= pkr(@spots.first.last) %></span><span class="spinner" aria-hidden="true"></span>
     </button>
-    <p class="hero-sub">Showcase your brand. Outrank the competition.</p>
+    <p class="spot-note">Next: your name, tagline and category. Prices update as others bid.</p>
   <% end %>
 </section>
 
@@ -207,14 +225,40 @@
 <script>
   if (location.hash === "#search") { var box = document.getElementById("search"); if (box) { box.focus(); box.select(); } }
 
-  // Hero: "Claim rank" waits for a website or handle, and shows a spinner while the claim form loads.
+  // Hero: picking a spot updates the preview card and the button; typing a website fills in the preview.
   (function () {
     var form = document.querySelector("[data-hero-form]");
     if (!form) return;
     var url = form.querySelector("#hero-url");
     var btn = form.querySelector("[data-hero-submit]");
-    function sync() { btn.disabled = url.value.trim() === ""; }
-    url.addEventListener("input", sync);
+    var label = form.querySelector("[data-hero-label]");
+    var preview = form.querySelector("[data-spot-preview]");
+    var nameEl = form.querySelector("[data-preview-name]");
+    var initial = form.querySelector("[data-preview-initial]");
+    var fmt = function (n) { return "Rs " + Number(n).toLocaleString("en-US"); };
+
+    // "https://www.Brand.pk/shop?x=1" -> "brand.pk"; "@brand" -> "@brand".
+    function shortName(v) {
+      v = v.trim();
+      if (v.charAt(0) === "@") return v.slice(0, 16);
+      return v.replace(/^[a-z]+:\/\//i, "").replace(/^www\./i, "").split(/[\/?#]/)[0].toLowerCase().slice(0, 40);
+    }
+    function sync() {
+      var picked = form.querySelector("input[name=rank]:checked");
+      var rank = picked ? parseInt(picked.value, 10) : 1;
+      var price = picked ? picked.dataset.price : 0;
+      preview.className = "spot-preview tier-" + Math.min(rank, 4);
+      form.querySelector("[data-preview-rank]").textContent = "#" + rank;
+      form.querySelector("[data-preview-price]").textContent = fmt(price);
+      label.textContent = "Claim #" + rank + " for " + fmt(price);
+      var name = shortName(url.value);
+      nameEl.textContent = name || "yourbrand.pk";
+      nameEl.classList.toggle("is-placeholder", !name);
+      initial.textContent = name ? name.replace(/^@/, "").charAt(0).toUpperCase() : "?";
+      btn.disabled = name === "";
+    }
+    form.addEventListener("input", sync);
+    form.addEventListener("change", sync);
     form.addEventListener("submit", function () { btn.classList.add("is-loading"); btn.setAttribute("aria-busy", "true"); });
     // Coming back with the browser's Back button must not leave the spinner running.
     window.addEventListener("pageshow", function () { btn.classList.remove("is-loading"); btn.removeAttribute("aria-busy"); sync(); });

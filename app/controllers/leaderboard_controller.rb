@@ -22,6 +22,8 @@ class LeaderboardController < ApplicationController
     @changes = Listing.rank_changes if @show_claim_prices
     @top = Listing.ranked.first
     @price_for_top = BidRules.min_for_rank(1, @all_totals)
+    # Hero: spots a newcomer can pick, each with what it costs right now. Only ranks that exist (or the next free one).
+    @spots = [ 1, 2, 3, 5, 10 ].select { |r| r <= @all_totals.size + 1 }.map { |r| [ r, BidRules.min_for_rank(r, @all_totals) ] }
     @today_top = rows_for(today_scope.group(:listing_id).order(today_order).limit(5).sum(:amount))
     @ticker = Payment.approved.includes(:listing).order(approved_at: :desc).limit(12)
     @current_ranks = Listing.ranked.pluck(:id).each_with_index.to_h { |id, i| [ id, i + 1 ] }
