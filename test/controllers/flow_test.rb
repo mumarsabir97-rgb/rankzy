@@ -70,6 +70,41 @@ class FlowTest < ActionDispatch::IntegrationTest
     assert_select "input[name=amount][value='3500']"
   end
 
+  test "listing page: standing, claim price for visitors, nearby listings and running totals" do
+    create_listing(name: "Alpha", total: 10_000)
+    beta = create_listing(name: "Beta", total: 4_000)
+    credit(beta, 1_000)
+    create_listing(name: "Gamma", total: 2_000)
+
+    get listing_path(beta)
+    assert_select ".detail-rank", /Rank #2/
+    assert_select ".standing li", text: /To #1\s*Rs 5,000 behind/
+    assert_select ".standing li", text: /Over #3\s*Rs 3,000 ahead/
+    assert_select ".boost a.btn-primary[href=?]", new_listing_path(rank: 2), text: "Claim #2"
+    assert_select ".boost-price", /Rs 5,100/
+    assert_select ".nearby li", 3
+    assert_select ".nearby li.is-current strong", "Beta"
+    assert_select ".timeline li", 2
+    assert_select ".timeline li:first-child .timeline-side", /Total Rs 5,000/
+    assert_select ".timeline li:last-child .timeline-side", /Total Rs 4,000/
+  end
+
+  test "the owner's browser sees boost prices that open the manage page" do
+    create_listing(name: "Alpha", total: 10_000)
+    create_listing(name: "Beta", total: 5_000)
+    gamma = create_listing(name: "Gamma", total: 2_000)
+
+    get manage_path(gamma.manage_token) # remembers the listing in this browser
+    get listing_path(gamma)
+    assert_select ".boost h2", "Boost to #2"
+    assert_select ".boost a.btn-primary[href=?]", manage_path(gamma.manage_token, new_total: 5_100)
+    assert_select ".boost", text: /pay only the difference: Rs 3,100/
+    assert_select ".boost a.btn[href=?]", manage_path(gamma.manage_token, new_total: 10_500), text: /Take #1 for Rs 10,500/
+
+    get manage_path(gamma.manage_token, new_total: 5_100)
+    assert_select "input[name=new_total][value='5100']"
+  end
+
   test "full claim flow: list, pay, approve, then raise" do
     post listings_path, params: {
       listing: { name: "Kapra AI", tagline: "AI try-on", url: "kapra.pk", category: "AI", contact_email: "u@kapra.pk" },

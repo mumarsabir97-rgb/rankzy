@@ -1,34 +1,140 @@
 <% content_for :title, @listing.name %>
+<% total = @listing.total_amount %>
+<% tier = [ @rank, 4 ].min %>
 
-<section class="card listing-detail">
-  <div class="listing-head">
-    <div class="listing-id">
-      <%= avatar_for(@listing, size: "lg") %>
-      <div>
-        <p class="eyebrow">Rank #<%= @rank %> · <%= @listing.category %></p>
-        <h1><%= @listing.name %></h1>
-        <p class="lead"><%= @listing.tagline %></p>
-        <p class="muted"><%= @listing.host %></p>
-      </div>
+<div class="detail">
+  <%= link_to "← Leaderboard", root_path, class: "back-link" %>
+
+  <section class="detail-hero tier-<%= tier %>">
+    <%= avatar_for(@listing, size: "xl") %>
+    <div class="detail-id">
+      <p class="detail-rank num">
+        <% if @rank == 1 %><svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8Z"/></svg><% end %>
+        Rank #<%= @rank %>
+      </p>
+      <h1><%= @listing.name %></h1>
+      <p class="lead"><%= @listing.tagline %></p>
+      <p class="lrow-meta">
+        <span class="lrow-cat"><%= link_to @listing.category, root_path(category: @listing.category) %></span>
+        <% if @listing.activated_at %><span>Listed <%= ago_tag(@listing.activated_at) %></span><% end %>
+        <span class="host"><%= @listing.host %></span>
+      </p>
     </div>
-    <div class="listing-actions">
-      <%= link_to "Visit #{@listing.host} ↗", go_path(@listing.slug), class: "btn btn-primary", rel: "nofollow sponsored", target: "_blank" %>
-      <% if @rank && @rank > 1 %>
-        <%= link_to "Outbid it: claim ##{@rank}", new_listing_path(rank: @rank), class: "btn" %>
+    <div class="detail-visit">
+      <%= link_to go_path(@listing.slug), class: "btn btn-primary", rel: "nofollow sponsored", target: "_blank" do %>
+        Visit <%= @listing.host %> <span aria-hidden="true">↗</span>
       <% end %>
     </div>
-  </div>
+  </section>
 
-  <div class="stats compact">
-    <div><strong><%= pkr(@listing.total_amount) %></strong><span>total bid</span></div>
-    <div><strong><%= number_with_delimiter(@listing.clicks_count) %></strong><span>clicks</span></div>
-    <div><strong><%= @listing.activated_at&.strftime("%-d %b %Y") %></strong><span>listed since</span></div>
-  </div>
+  <div class="detail-grid">
+    <div class="detail-main">
+      <dl class="detail-stats">
+        <div><dt>Current rank</dt><dd class="num">#<%= @rank %></dd></div>
+        <div><dt>Total bid</dt><dd class="num gold"><%= pkr(total) %></dd></div>
+        <div><dt>Clicks sent</dt><dd class="num"><%= number_with_delimiter(@listing.clicks_count) %></dd></div>
+        <div><dt>Listed since</dt><dd><%= @listing.activated_at&.strftime("%-d %b %Y") || "–" %></dd></div>
+      </dl>
 
-  <h3>Bid history</h3>
-  <ul class="plain history">
-    <% @history.each do |p| %>
-      <li><strong><%= pkr(p.amount) %></strong> <span class="muted"><%= p.claim? ? "first bid" : "raise" %> · <%= p.approved_at.strftime("%-d %b %Y, %-l:%M %p") %></span></li>
-    <% end %>
-  </ul>
-</section>
+      <section class="panel detail-card">
+        <h2>Standing</h2>
+        <ul class="standing">
+          <li>
+            <span class="muted">To #<%= [ @rank - 1, 1 ].max %></span>
+            <% if @rank == 1 %>
+              <strong>Holding the top spot</strong>
+            <% elsif @above_total == total %>
+              <strong>Tied on total; the older listing ranks higher</strong>
+            <% else %>
+              <strong class="num"><%= pkr(@above_total - total) %> behind</strong>
+            <% end %>
+          </li>
+          <li>
+            <span class="muted">Over #<%= @rank + 1 %></span>
+            <% if @below_total %>
+              <strong class="num"><%= pkr(total - @below_total) %> ahead</strong>
+            <% else %>
+              <strong>Nobody below yet</strong>
+            <% end %>
+          </li>
+        </ul>
+      </section>
+
+      <section class="panel detail-card">
+        <h2>Bid history</h2>
+        <% if @history.empty? %>
+          <p class="muted small">No confirmed bids yet.</p>
+        <% else %>
+          <ol class="timeline">
+            <% @history.each do |p, after| %>
+              <li>
+                <span class="timeline-dot" aria-hidden="true"></span>
+                <div>
+                  <strong class="num">+<%= pkr(p.amount) %></strong>
+                  <span class="muted"><%= p.claim? ? "First bid" : "Raise" %></span>
+                </div>
+                <div class="timeline-side">
+                  <span class="num">Total <%= pkr(after) %></span>
+                  <%= ago_tag(p.approved_at, class: "muted") %>
+                </div>
+              </li>
+            <% end %>
+          </ol>
+        <% end %>
+      </section>
+    </div>
+
+    <aside class="detail-side">
+      <% if @owner %>
+        <section class="panel detail-card boost">
+          <p class="eyebrow">Your listing</p>
+          <% if @boost_total %>
+            <h2>Boost to #<%= @rank - 1 %></h2>
+            <p class="boost-price num"><%= pkr(@boost_total) %> <span>new total</span></p>
+            <p class="muted small">You pay only the difference: <strong class="num"><%= pkr(@boost_total - total) %></strong>.</p>
+            <%= link_to "Boost rank", manage_path(@listing.manage_token, new_total: @boost_total), class: "btn btn-primary btn-block" %>
+            <% if @top_total %>
+              <%= link_to manage_path(@listing.manage_token, new_total: @top_total), class: "btn btn-block" do %>
+                Take #1 for <span class="num"><%= pkr(@top_total) %></span>
+              <% end %>
+            <% end %>
+          <% else %>
+            <h2>You hold #1</h2>
+            <p class="muted small">Anyone can outbid you. Raise your total to widen the gap.</p>
+            <%= link_to "Manage listing", manage_path(@listing.manage_token), class: "btn btn-primary btn-block" %>
+          <% end %>
+        </section>
+      <% else %>
+        <section class="panel detail-card boost">
+          <p class="eyebrow">Outbid it</p>
+          <h2>Take #<%= @rank %></h2>
+          <p class="boost-price num"><%= pkr(@claim_price) %> <span>to claim this spot</span></p>
+          <%= link_to "Claim ##{@rank}", new_listing_path(rank: @rank), class: "btn btn-primary btn-block" %>
+          <p class="muted small boost-note">Own this listing? Open your manage link, or use the claim form with the same website and email, and you'll pay only the difference.</p>
+        </section>
+      <% end %>
+
+      <section class="panel detail-card nearby-card">
+        <div class="rail-head">
+          <h2>Nearby on the board</h2>
+          <%= link_to "Full board", root_path %>
+        </div>
+        <ol class="nearby">
+          <% @neighbours.each_with_index do |n, i| %>
+            <% n_rank = [ @rank - 1, 1 ].max + i %>
+            <li class="<%= 'is-current' if n.id == @listing.id %>">
+              <span class="muted num">#<%= n_rank %></span>
+              <%= avatar_for(n, size: "xs") %>
+              <% if n.id == @listing.id %>
+                <strong><%= n.name %></strong>
+              <% else %>
+                <%= link_to n.name, listing_path(n) %>
+              <% end %>
+              <span class="num"><%= pkr(n.total_amount) %></span>
+            </li>
+          <% end %>
+        </ol>
+      </section>
+    </aside>
+  </div>
+</div>

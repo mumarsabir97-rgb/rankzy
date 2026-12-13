@@ -97,7 +97,32 @@ class ListingsController < ApplicationController
   def show
     @listing = Listing.active.find_by!(slug: params[:slug])
     @rank = @listing.rank
-    @history = @listing.payments.approved.order(approved_at: :desc).limit(20)
+    total = @listing.total_amount
+    others = Listing.active_totals(except: @listing.id)
+
+    # Where it stands: the totals just above and below it (others is high to low, without this listing).
+    @above_total = others[@rank - 2] if @rank > 1
+    @below_total = others[@rank - 1]
+    # What a newcomer would pay to take this spot.
+    @claim_price = BidRules.min_for_rank(@rank, Listing.active_totals)
+
+    # The owner (recognised by this browser) gets "boost" prices: new totals, paid as the difference.
+    @owner = owns_listing?(@listing)
+    if @owner && @rank > 1
+      floor = total + BidRules::MIN_RAISE
+      @boost_total = [ @listing.total_for_rank(@rank - 1), floor ].max
+      @top_total = [ @listing.total_for_rank(1), floor ].max if @rank > 2
+    end
+
+    @neighbours = Listing.ranked.offset([ @rank - 2, 0 ].max).limit(3).to_a
+
+    # Newest first, each with the total it brought the listing to.
+    running = total
+    @history = @listing.payments.approved.order(approved_at: :desc, id: :desc).limit(20).map do |p|
+      row = [ p, running ]
+      running -= p.amount
+      row
+    end
   end
 
   # Outbound click: counts the visit, then sends people to the product.
