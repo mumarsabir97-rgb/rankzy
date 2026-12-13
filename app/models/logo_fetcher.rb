@@ -158,10 +158,15 @@ class LogoFetcher
           end
           break nil unless res.is_a?(Net::HTTPSuccess)
 
+          # A page only needs its <head> and header, so a big one is cut at the limit; an image must fit.
+          html = res.content_type.to_s.include?("html")
           body = +"".b
           res.read_body do |chunk|
             body << chunk
-            raise Blocked, "#{uri} is over #{limit} bytes" if body.bytesize > limit
+            next if body.bytesize <= limit
+            raise Blocked, "#{uri} is over #{limit} bytes" unless html
+            body = body.byteslice(0, limit)
+            break
           end
           break [ body, res.content_type, uri.to_s ]
         end
