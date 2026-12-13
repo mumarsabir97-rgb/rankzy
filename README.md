@@ -52,6 +52,25 @@ See `.env.example`. In production you need:
 - `DATABASE_URL`, `SECRET_KEY_BASE` (`bin/rails secret`)
 - `ADMIN_PASSWORD` (admin is locked until this is set), optionally `ADMIN_USER`
 - `PAY_ACCOUNT_TITLE` and at least one of `PAY_RAAST_ID`, `PAY_JAZZCASH_NUMBER`, `PAY_EASYPAISA_NUMBER`, `PAY_BANK_IBAN`
+- Email: `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_REPLY_TO`, `APP_HOST` (see "Emails" below)
+
+## Emails
+
+Sent through [Resend](https://resend.com) to the listing's contact email (the phone number is only stored):
+
+| When | Email |
+|---|---|
+| Buyer enters their transaction ID | "We got your payment details" |
+| Admin approves | "You're live at #N" / "Raise confirmed", with the private manage link |
+| Admin rejects | "We couldn't confirm your payment", with the admin note as the reason |
+
+Setup: create a Resend account, add your domain under Domains and put the DNS records it gives you
+(SPF, DKIM, and add a DMARC record too) at your domain registrar. Once it shows Verified, create an API key and set
+`RESEND_API_KEY`, `MAIL_FROM` (an address on that domain), `MAIL_REPLY_TO` and `APP_HOST`.
+
+Without `RESEND_API_KEY` nothing is sent: in production emails are skipped, in development they're written to
+`tmp/mails/`. Preview them at `/rails/mailers` in development. Emails are sent in the background, from the
+controllers only, so `demo:load` and tests never email anyone.
 
 ## Adding a payment gateway later (Safepay, PayFast, JazzCash API)
 
@@ -98,6 +117,7 @@ Health check: `GET /up`.
    - `SECRET_KEY_BASE` = output of `bin/rails secret`
    - `ADMIN_PASSWORD` = a strong password for `/admin`
    - the `PAY_*` values from `.env.example`
+   - `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_REPLY_TO`, `APP_HOST` for emails
 4. Settings → Networking → Generate Domain. Health check path: `/up`.
 
 Migrations run automatically before every deploy (`db:prepare`, set in `railway.json`).

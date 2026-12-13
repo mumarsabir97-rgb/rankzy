@@ -1,0 +1,5 @@
+<h1 style="font-size:20px;margin:0 0 12px;">We couldn't confirm your payment</h1>
+<p>We couldn't confirm your payment of <strong><%= pkr(@payment.amount) %></strong> for <strong><%= @listing.name %></strong> (<%= @payment.display_reference %><% if @payment.reference %>, transaction ID <%= @payment.reference %><% end %>).</p>
+<% if @payment.admin_note.present? %><p>Reason: <%= @payment.admin_note %></p><% end %>
+<p>If you did send the money, reply to this email with your receipt and we'll sort it out.</p>
+<p><%= link_to "See payment status", payment_url(@payment), style: "display:inline-block;background:#d4a72c;color:#1c1c1c;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:8px;" %></p>

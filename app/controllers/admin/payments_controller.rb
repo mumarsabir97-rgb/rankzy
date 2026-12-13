@@ -13,6 +13,7 @@ module Admin
     def approve
       payment = Payment.find(params[:id])
       payment.approve!(note: params[:note])
+      PaymentMailer.with(payment: payment).approved.deliver_later
       redirect_to admin_payments_path(status: params[:return_status]),
                   notice: "Approved #{BidRules.pkr(payment.amount)} for #{payment.listing.name}."
     rescue Payment::InvalidTransition => e
@@ -22,6 +23,7 @@ module Admin
     def reject
       payment = Payment.find(params[:id])
       payment.reject!(note: params[:note])
+      PaymentMailer.with(payment: payment).rejected.deliver_later
       redirect_to admin_payments_path(status: params[:return_status]), notice: "Rejected payment for #{payment.listing.name}."
     rescue Payment::InvalidTransition => e
       redirect_to admin_payments_path, alert: e.message

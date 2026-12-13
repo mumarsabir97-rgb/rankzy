@@ -1,5 +1,7 @@
 Rails.application.configure do
   config.active_job.queue_adapter = :test
+  config.action_mailer.delivery_method = :test
+  config.action_mailer.default_url_options = { host: "www.example.com" }
   config.enable_reloading = false
   config.eager_load = ENV["CI"].present?
   config.consider_all_requests_local = true

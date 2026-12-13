@@ -1,0 +1,11 @@
+We couldn't confirm your payment
+
+We couldn't confirm your payment of <%= pkr(@payment.amount) %> for <%= @listing.name %> (<%= @payment.display_reference %><% if @payment.reference %>, transaction ID <%= @payment.reference %><% end %>).
+<% if @payment.admin_note.present? -%>
+
+Reason: <%= @payment.admin_note %>
+<% end -%>
+
+If you did send the money, reply to this email with your receipt and we'll sort it out.
+
+Payment status: <%= payment_url(@payment) %>

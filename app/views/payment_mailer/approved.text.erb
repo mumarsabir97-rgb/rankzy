@@ -1,0 +1,16 @@
+<% if @payment.claim? -%>
+You're on the board!
+
+<%= pkr(@payment.amount) %> confirmed. <%= @listing.name %> is now live at #<%= @rank %>.
+<% else -%>
+Raise confirmed
+
+<%= pkr(@payment.amount) %> confirmed. <%= @listing.name %> is now at #<%= @rank %> with a total of <%= pkr(@listing.total_amount) %>.
+<% end -%>
+
+Your listing: <%= listing_url(@listing) %>
+
+Keep this email. Anyone can outbid you. To climb back up you pay only the difference, using your private manage link:
+<%= manage_url(@listing.manage_token) %>
+
+Don't share this link: anyone with it can manage your listing.

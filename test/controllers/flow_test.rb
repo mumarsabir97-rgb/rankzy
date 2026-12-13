@@ -1,6 +1,7 @@
 require "test_helper"
 
 class FlowTest < ActionDispatch::IntegrationTest
+  include ActionMailer::TestHelper
   setup do
     ENV["ADMIN_PASSWORD"] = "secret"
     @admin = { "HTTP_AUTHORIZATION" => ActionController::HttpAuthentication::Basic.encode_credentials("admin", "secret") }
@@ -63,11 +64,15 @@ class FlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to payment_path(payment)
     assert_equal 2_000, payment.amount
 
-    patch payment_path(payment), params: { payment: { pay_method: "raast", reference: "RST998877", payer_name: "Umar" } }
+    assert_enqueued_email_with PaymentMailer.with(payment: payment), :received do
+      patch payment_path(payment), params: { payment: { pay_method: "raast", reference: "RST998877", payer_name: "Umar" } }
+    end
     assert_redirected_to payment_path(payment)
     assert payment.reload.submitted?
 
-    patch approve_admin_payment_path(payment.id), headers: @admin
+    assert_enqueued_email_with PaymentMailer.with(payment: payment), :approved do
+      patch approve_admin_payment_path(payment.id), headers: @admin
+    end
     assert payment.reload.approved?
     listing = payment.listing.reload
     assert listing.active?
@@ -104,6 +109,33 @@ class FlowTest < ActionDispatch::IntegrationTest
     # Matching by email must not hand out the private manage link.
     follow_redirect!
     assert_no_match mine.manage_token, response.body
+  end
+
+  test "the claim form looks up website + email and the raise goes straight to payment" do
+    create_listing(name: "Leader", total: 48_500)
+    mine = create_listing(name: "Mine", url: "mine.pk", total: 1_000, contact_email: "owner@mine.pk")
+
+    get lookup_listing_path, params: { url: "https://www.mine.pk/", email: " OWNER@mine.pk", rank: 1 }, as: :json
+    data = response.parsed_body
+    assert data["match"]
+    assert_equal "Mine", data["name"]
+    assert_equal 1_000, data["total"]
+    assert_equal 1_100, data["min_total"]
+    assert_equal 49_000, data["rank_total"]
+    assert_equal [ 48_500 ], data["others"]
+    assert_not_includes response.body, mine.manage_token
+
+    get lookup_listing_path, params: { url: "mine.pk", email: "someone@else.pk" }, as: :json
+    assert_equal({ "match" => false }, response.parsed_body)
+
+    # Name, tagline and category are hidden on the form once matched, so they aren't sent.
+    post listings_path, params: {
+      listing: { url: "mine.pk", contact_email: "owner@mine.pk" }, amount: "49,000", raise_existing: "1"
+    }
+    topup = mine.payments.order(:id).last
+    assert_redirected_to payment_path(topup)
+    assert_equal 48_000, topup.amount
+    assert topup.topup?
   end
 
   test "pay-the-difference needs the website and the email to match" do

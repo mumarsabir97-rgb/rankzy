@@ -1,0 +1,12 @@
+We're checking your payment
+
+Thanks! We got your payment details for <%= @listing.name %>:
+
+Amount: <%= pkr(@payment.amount) %>
+Method: <%= Payment::PAY_METHODS[@payment.pay_method] %>
+Transaction ID: <%= @payment.reference %>
+Our reference: <%= @payment.display_reference %>
+
+We usually confirm within a few hours (9am-11pm PKT). We'll email you as soon as it's done.
+
+Payment status: <%= payment_url(@payment) %>

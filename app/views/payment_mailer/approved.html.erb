@@ -1,0 +1,11 @@
+<% if @payment.claim? %>
+  <h1 style="font-size:20px;margin:0 0 12px;">You're on the board 🎉</h1>
+  <p><%= pkr(@payment.amount) %> confirmed. <strong><%= @listing.name %></strong> is now live at <strong>#<%= @rank %></strong>.</p>
+<% else %>
+  <h1 style="font-size:20px;margin:0 0 12px;">Raise confirmed</h1>
+  <p><%= pkr(@payment.amount) %> confirmed. <strong><%= @listing.name %></strong> is now at <strong>#<%= @rank %></strong> with a total of <strong><%= pkr(@listing.total_amount) %></strong>.</p>
+<% end %>
+<p><%= link_to "See your listing", listing_url(@listing), style: "display:inline-block;background:#d4a72c;color:#1c1c1c;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:8px;" %></p>
+<p style="margin-top:24px;"><strong>Keep this email.</strong> Anyone can outbid you. To climb back up you pay only the difference, using your private manage link:</p>
+<p><%= link_to manage_url(@listing.manage_token), manage_url(@listing.manage_token), style: "color:#8a6d12;word-break:break-all;" %></p>
+<p style="color:#777;font-size:13px;">Don't share this link: anyone with it can manage your listing.</p>

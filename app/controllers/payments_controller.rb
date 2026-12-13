@@ -10,6 +10,7 @@ class PaymentsController < ApplicationController
 
   def update
     if @payment.submit_proof(proof_params)
+      PaymentMailer.with(payment: @payment).received.deliver_later
       redirect_to payment_path(@payment), notice: "Thanks! We'll verify your payment and put your listing live shortly."
     else
       flash.now[:alert] = "Please fix the problems below." if @payment.errors.any?
