@@ -8,9 +8,9 @@
     <h1 id="hero-heading" class="hero-heading">Bid high.<br><span>Rank higher.</span></h1>
     <p class="hero-lead">Put your product on Pakistan's public leaderboard. Your bid sets your rank, and anyone can outbid you, so the top spots always go to whoever wants them most.</p>
     <ul class="hero-facts">
-      <li><strong>From <%= pkr(BidRules::MIN_CLAIM) %></strong> one-time, no subscription</li>
-      <li><strong>Raast, JazzCash, Easypaisa</strong> or bank transfer</li>
-      <li><strong>Outbid?</strong> Climb back by paying only the difference</li>
+      <li><strong>From <%= pkr(BidRules::MIN_CLAIM) %></strong>, one-time</li>
+      <li><strong>Raast, JazzCash, Easypaisa</strong> or bank</li>
+      <li><strong>Outbid?</strong> Pay only the difference</li>
     </ul>
   </div>
 
@@ -47,7 +47,7 @@
     <button type="submit" class="btn btn-primary btn-hero" data-hero-submit>
       <span class="btn-label" data-hero-label>Claim #1 for <%= pkr(@spots.first.last) %></span><span class="spinner" aria-hidden="true"></span>
     </button>
-    <p class="spot-note">Next: your name, tagline and category. Prices update as others bid.</p>
+    <p class="spot-note">Next: your name, tagline and category.</p>
   <% end %>
 </section>
 
