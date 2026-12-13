@@ -22,6 +22,8 @@
           <% else %>
             <%= button_to "Hide", hide_admin_listing_path(l.id), method: :patch, class: "btn btn-sm" %>
           <% end %>
+          <%= button_to "Delete", admin_listing_path(l.id, q: @q.presence), method: :delete, class: "btn btn-sm btn-danger",
+                form: { onsubmit: "return confirm(#{"Delete #{l.name} for good? Its payments and logo go too. This can't be undone.".to_json})" } %>
           <%= link_to "Manage link", manage_path(l.manage_token), class: "small" %>
         </td>
       </tr>

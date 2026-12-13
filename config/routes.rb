@@ -31,7 +31,7 @@ Rails.application.routes.draw do
         patch :reject
       end
     end
-    resources :listings, only: :index do
+    resources :listings, only: %i[index destroy] do
       member do
         patch :hide
         patch :unhide

@@ -18,5 +18,12 @@ module Admin
       listing.update_columns(status: status, activated_at: listing.activated_at || Time.current, updated_at: Time.current)
       redirect_to admin_listings_path, notice: "#{listing.name} is #{status} again."
     end
+
+    # Removes the listing for good, with its payments and logo.
+    def destroy
+      listing = Listing.find(params[:id])
+      listing.destroy!
+      redirect_to admin_listings_path(q: params[:q].presence), notice: "#{listing.name} was deleted."
+    end
   end
 end

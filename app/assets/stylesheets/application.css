@@ -130,6 +130,8 @@ main.wrap { padding-top: 24px; padding-bottom: 72px; }
 .btn-outline:hover { background: var(--gold-fill); color: var(--on-gold); border-color: var(--gold-fill); }
 .btn-ghost { border-color: transparent; color: var(--ink-2); }
 .btn-ghost:hover { border-color: var(--line); }
+.btn-danger { border-color: var(--bad-line); color: var(--down); }
+.btn-danger:hover { background: var(--bad-bg); border-color: var(--down); color: var(--down); }
 .btn-sm { padding: .42rem .95rem; font-size: .85rem; }
 .btn-list { display: inline-block; white-space: nowrap; }
 .btn-block { display: flex; width: 100%; margin-top: 14px; }
