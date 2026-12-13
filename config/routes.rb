@@ -21,6 +21,7 @@ Rails.application.routes.draw do
 
   namespace :admin do
     root "payments#index"
+    get "analytics", to: "analytics#index"
     resources :payments, only: :index do
       member do
         patch :approve

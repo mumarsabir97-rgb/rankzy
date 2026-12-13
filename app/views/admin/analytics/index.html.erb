@@ -1,0 +1,113 @@
+<% s = @stats %>
+<% money = ->(n) { pkr(n) } %>
+<% delta = lambda do |now, before|
+     pct = AdminStats.change(now, before)
+     if pct.nil? then tag.span("new", class: "delta delta-flat", title: "Nothing in the previous period")
+     elsif pct.zero? then tag.span("0%", class: "delta delta-flat", title: "Same as the previous period")
+     else tag.span("#{pct.positive? ? '▲' : '▼'} #{pct.abs}%", class: "delta #{pct.positive? ? 'delta-up' : 'delta-down'}", title: "vs previous #{s.days == 1 ? 'day' : "#{s.days} days"}")
+     end
+   end %>
+
+<div class="an-head">
+  <div>
+    <h1>Analytics</h1>
+    <p class="muted small"><%= s.from == s.to ? s.to.strftime("%A %-d %b %Y") : "#{s.from.strftime('%-d %b')} – #{s.to.strftime('%-d %b %Y')}" %> · Pakistan time · changes compare with the period before</p>
+  </div>
+  <nav class="seg" aria-label="Time range">
+    <% AdminStats::RANGES.each do |key, (_, label)| %>
+      <%= link_to label, admin_analytics_path(range: key), class: ("active" if @range == key) %>
+    <% end %>
+  </nav>
+</div>
+
+<% visitors, prev_visitors = s.visitors, s.visitors(s.previous_period) %>
+<% revenue, prev_revenue = s.revenue, s.revenue(s.previous_period) %>
+<% pending_count, pending_amount = s.awaiting_review %>
+<div class="kpis">
+  <div><span>Visitors</span><strong class="num"><%= number_with_delimiter(visitors) %></strong><%= delta.(visitors, prev_visitors) %></div>
+  <div><span>Page views</span><strong class="num"><%= number_with_delimiter(s.views) %></strong><%= delta.(s.views, s.views(s.previous_period)) %></div>
+  <div><span>Online now</span><strong class="num"><span class="live-dot"></span><%= s.online_now %></strong><small class="muted">last 5 min</small></div>
+  <div><span>Revenue</span><strong class="num"><%= pkr(revenue) %></strong><%= delta.(revenue, prev_revenue) %></div>
+  <div><span>Payments approved</span><strong class="num"><%= s.approved_count %></strong><small class="muted">avg <%= pkr(s.average_payment) %></small></div>
+  <div><span>New listings</span><strong class="num"><%= s.new_listings %></strong><%= delta.(s.new_listings, s.new_listings(s.previous_period)) %></div>
+  <%= link_to admin_payments_path(status: "submitted"), class: ["kpi-link", ("kpi-alert" if pending_count.positive?)] do %>
+    <span>Waiting for review</span><strong class="num"><%= pending_count %></strong><small class="muted"><%= pkr(pending_amount) %> →</small>
+  <% end %>
+</div>
+
+<div class="an-grid">
+  <section class="panel an-card"><%= render "chart", title: "Visitors per day", series: s.daily_visitors, total: number_with_delimiter(s.daily_visitors.sum(&:last)), unit: "visitors" %></section>
+  <section class="panel an-card"><%= render "chart", title: "Revenue per day", series: s.daily_revenue, total: pkr(s.daily_revenue.sum(&:last)), format: money %></section>
+  <section class="panel an-card"><%= render "chart", title: "New listings per day", series: s.daily_new_listings, total: number_with_delimiter(s.daily_new_listings.sum(&:last)), unit: "listings" %></section>
+
+  <section class="panel an-card">
+    <h3>Funnel <small class="muted">this period</small></h3>
+    <% steps = s.funnel %>
+    <ol class="bars funnel">
+      <% steps.each_with_index do |(label, n), i| %>
+        <li style="--w: <%= steps.first.last.zero? ? 0 : (n * 100.0 / steps.first.last).clamp(2, 100).round(1) %>%">
+          <span><%= label %>
+            <% if i.positive? && steps[i - 1].last.positive? %><small class="muted"><%= number_to_percentage(n * 100.0 / steps[i - 1].last, precision: 1, strip_insignificant_zeros: true) %> of previous</small><% end %>
+          </span>
+          <strong class="num"><%= number_with_delimiter(n) %></strong>
+        </li>
+      <% end %>
+    </ol>
+  </section>
+</div>
+
+<% bar_list = lambda do |rows, fmt = ->(n) { number_with_delimiter(n) }|
+     peak = rows.map(&:last).max.to_i
+     next tag.p("Nothing yet.", class: "muted small") if rows.empty?
+     tag.ol(class: "bars") do
+       safe_join(rows.map { |label, n| tag.li(safe_join([ tag.span(label), tag.strong(fmt.(n), class: "num") ]), style: "--w: #{peak.zero? ? 0 : (n * 100.0 / peak).round}%") })
+     end
+   end %>
+
+<h2 class="an-section">Money</h2>
+<div class="an-grid an-grid-3">
+  <section class="panel an-card">
+    <h3>By payment method</h3>
+    <%= bar_list.(s.revenue_by_method.map { |m, n| [ Payment::PAY_METHODS.fetch(m.to_s, m.to_s.humanize.presence || "Unknown"), n ] }, money) %>
+    <% kind = s.revenue_by_kind %>
+    <p class="small muted">New claims <strong><%= pkr(kind["claim"]) %></strong> · Raises <strong><%= pkr(kind["topup"]) %></strong></p>
+  </section>
+  <section class="panel an-card">
+    <h3>By category</h3>
+    <%= bar_list.(s.revenue_by_category.first(8).to_a, money) %>
+  </section>
+  <section class="panel an-card">
+    <h3>Top spenders</h3>
+    <%= bar_list.(s.top_payers.map { |(_, name), n| [ name, n ] }, money) %>
+  </section>
+  <section class="panel an-card">
+    <h3>Payments started this period</h3>
+    <% outcomes = s.payment_outcomes %>
+    <%= bar_list.(%w[approved submitted awaiting_payment rejected].map { |st| [ st.humanize, outcomes.fetch(st, 0) ] }) %>
+    <% decided = outcomes.fetch("approved", 0) + outcomes.fetch("rejected", 0) %>
+    <% if decided.positive? %><p class="small muted">Approval rate <strong><%= (outcomes.fetch("approved", 0) * 100.0 / decided).round %>%</strong> of reviewed payments. "Awaiting payment" means the owner never sent proof.</p><% end %>
+  </section>
+  <section class="panel an-card">
+    <h3>Listings now</h3>
+    <% counts = s.listing_counts %>
+    <%= bar_list.(%w[active pending hidden].map { |st| [ st.humanize, counts.fetch(st, 0) ] }) %>
+    <p class="small muted">Went live this period: <strong><%= s.activated_listings %></strong></p>
+  </section>
+  <section class="panel an-card">
+    <h3>Most clicked <small class="muted">all time · <%= number_with_delimiter(s.total_clicks) %> clicks</small></h3>
+    <%= bar_list.(s.top_clicked) %>
+  </section>
+</div>
+
+<h2 class="an-section">Where visitors come from</h2>
+<div class="an-grid">
+  <section class="panel an-card">
+    <h3>Countries</h3>
+    <%= bar_list.(s.top_countries.map { |c, n| [ TrafficMap.country_name(c), n ] }) %>
+  </section>
+  <section class="panel an-card">
+    <h3>Cities</h3>
+    <%= bar_list.(s.top_cities.map { |(city, c), n| [ c == "PK" ? city : "#{city}, #{TrafficMap.country_name(c)}", n ] }) %>
+  </section>
+</div>
+<p class="muted small">A visitor is one browser on one day; bots and admin pages are not counted. The full map is on the <%= link_to "public traffic page", traffic_path %>.</p>

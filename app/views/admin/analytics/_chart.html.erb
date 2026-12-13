@@ -1,0 +1,27 @@
+<%# locals: (title:, series:, total:, format: ->(n) { number_with_delimiter(n) }, unit: nil) %>
+<% peak = series.map(&:last).max.to_i %>
+<figure class="vchart">
+  <figcaption>
+    <span><%= title %></span>
+    <strong class="num"><%= total %></strong>
+  </figcaption>
+  <div class="vchart-plot" aria-hidden="true">
+    <span class="vchart-peak num"><%= format.call(peak) %></span>
+    <div class="vchart-bars" style="--n: <%= series.size %>">
+      <% series.each do |day, value| %>
+        <div class="vchart-col<%= ' is-today' if day == Time.zone.today %>"
+             data-tip="<%= day.strftime('%a %-d %b') %> · <%= format.call(value) %><%= " #{unit}" if unit %>">
+          <span class="vchart-bar" style="--h: <%= peak.zero? ? 0 : (value * 100.0 / peak).round(1) %>%"></span>
+        </div>
+      <% end %>
+    </div>
+  </div>
+  <div class="vchart-axis small muted">
+    <span><%= series.first.first.strftime("%-d %b") %></span>
+    <span>Today</span>
+  </div>
+  <table class="sr-only">
+    <caption><%= title %> by day</caption>
+    <% series.each do |day, value| %><tr><th><%= day.strftime("%-d %b") %></th><td><%= format.call(value) %></td></tr><% end %>
+  </table>
+</figure>

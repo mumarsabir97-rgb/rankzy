@@ -1,28 +1,76 @@
 <% content_for :title, "Rules" %>
-<article class="card prose">
-  <h1>Rules</h1>
-  <h3>Bidding</h3>
-  <ul>
-    <li>New listings start at <strong><%= pkr(BidRules::MIN_CLAIM) %></strong>. The stepper moves in <%= pkr(BidRules::STEP) %> steps.</li>
-    <li>Your rank is set by your <strong>total</strong> confirmed bids. Highest total is #1.</li>
-    <li>Taking #1 requires at least <strong><%= pkr(BidRules::TOP_MARGIN) %> more</strong> than the current #1.</li>
-    <li>Raising your rank: your new total must be at least <%= pkr(BidRules::MIN_RAISE) %> above your current total. You pay only the difference.</li>
-    <li>If two listings have the same total, the older listing stays ahead.</li>
-    <li>All-time ranks never expire. The <strong>Today</strong> board counts bids confirmed since midnight Pakistan time and resets every night.</li>
-  </ul>
-  <h3>Payments</h3>
-  <ul>
-    <li>Pay by Raast, JazzCash, Easypaisa or bank transfer, then submit the transaction ID.</li>
-    <li>Your rank changes only after we confirm the payment. Until then someone else may move ahead of you.</li>
-    <li>Each transaction ID can be used once.</li>
-    <li><strong>Bids are not refundable</strong>, including when someone outbids you. Payments we can't confirm are not counted.</li>
-  </ul>
-  <h3>What can be listed</h3>
-  <ul>
-    <li>Product websites, businesses and X (Twitter) handles.</li>
-    <li>No WhatsApp, Telegram, Discord or other chat/invite links, and no link shorteners.</li>
-    <li>No adult content, gambling, betting, scams, get-rich-quick schemes, unlicensed financial products, or anything illegal in Pakistan.</li>
-    <li>Tracking, affiliate and referral parameters are removed from links.</li>
-    <li>We may hide listings that break these rules. Hidden listings are not refunded.</li>
-  </ul>
+<article class="doc">
+  <header class="doc-head">
+    <h1>Rules</h1>
+    <p class="lead">The highest confirmed total is #1. Here is what it costs, how payment works and what you can list.</p>
+  </header>
+
+  <dl class="doc-figures">
+    <div>
+      <dt>To get listed</dt>
+      <dd><strong class="num"><%= pkr(BidRules::MIN_CLAIM) %></strong> is the lowest starting bid.</dd>
+    </div>
+    <div>
+      <dt>To raise your bid</dt>
+      <dd><strong class="num"><%= pkr(BidRules::MIN_RAISE) %></strong> or more on top of your current total.</dd>
+    </div>
+    <div>
+      <dt>To take #1</dt>
+      <dd><strong class="num"><%= pkr(BidRules::TOP_MARGIN) %></strong> or more above the current #1's total.</dd>
+    </div>
+  </dl>
+
+  <section class="doc-row">
+    <h2>Bidding</h2>
+    <ul class="doc-list">
+      <li>Your rank is set by your <strong>total</strong> confirmed bids, not your latest one.</li>
+      <li>When you raise your bid, you pay only the difference.</li>
+      <li>The + and − buttons move a bid in <%= pkr(BidRules::STEP) %> steps.</li>
+      <li>If two listings have the same total, the older listing stays ahead.</li>
+      <li>All-time ranks never expire. The <%= link_to "Today", root_path(board: "today") %> board counts bids confirmed since midnight Pakistan time and resets every night.</li>
+    </ul>
+  </section>
+
+  <section class="doc-row">
+    <h2>Payments</h2>
+    <ul class="doc-list">
+      <li>Pay by Raast, JazzCash, Easypaisa or bank transfer, then submit the transaction ID. Each ID can be used once.</li>
+      <li>Your rank changes only after we confirm the payment. Until then someone else may move ahead of you.</li>
+      <li><strong>Bids are not refundable</strong>, including when someone outbids you.</li>
+      <li>Payments we can't confirm are not counted.</li>
+    </ul>
+  </section>
+
+  <section class="doc-row">
+    <h2>What can be listed</h2>
+    <div>
+      <div class="doc-split">
+        <div>
+          <h3>Allowed</h3>
+          <ul class="doc-marks doc-yes">
+            <li>Product websites</li>
+            <li>Businesses</li>
+            <li>X (Twitter) handles</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Not allowed</h3>
+          <ul class="doc-marks doc-no">
+            <li>WhatsApp, Telegram, Discord or other chat and invite links</li>
+            <li>Link shorteners</li>
+            <li>Adult content, gambling or betting</li>
+            <li>Scams and get-rich-quick schemes</li>
+            <li>Unlicensed financial products</li>
+            <li>Anything illegal in Pakistan</li>
+          </ul>
+        </div>
+      </div>
+      <p>Tracking, affiliate and referral parameters are removed from links. We may hide listings that break these rules, and hidden listings are not refunded.</p>
+    </div>
+  </section>
+
+  <footer class="doc-foot">
+    <%= link_to "List your product", new_listing_path, class: "btn btn-primary" %>
+    <%= link_to "Read the FAQ", faq_path, class: "btn" %>
+  </footer>
 </article>
