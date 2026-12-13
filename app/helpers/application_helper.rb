@@ -56,14 +56,15 @@ module ApplicationHelper
     end
   end
 
-  # The listing's logo on a white tile; coloured initials when there is no logo or it fails to load.
+  # The listing's logo filling its tile (fitLogo in the layout picks the fit and the tile colour);
+  # coloured initials when there is no logo or it fails to load.
   # The initials colour comes from the name, so it never changes for a listing.
   def avatar_for(listing, size: "md")
     hue = Zlib.crc32(listing.name.to_s) % 360
     words = listing.name.to_s.gsub(/([[:lower:]])([[:upper:]])/, '\1 \2').scan(/[[:alnum:]]+/) # "DostDesk" -> Dost Desk
     initials = words.first(2).map { |w| w[0] }.join.upcase.presence || "?"
     logo = if listing.logo_updated_at
-      tag.img(src: logo_path(listing.slug, v: listing.logo_updated_at.to_i), alt: "", loading: "lazy", decoding: "async",
+      tag.img(src: logo_path(listing.slug, v: listing.logo_updated_at.to_i), alt: "", loading: "lazy", decoding: "async", onload: "window.fitLogo&&fitLogo(this)",
               onerror: "this.parentNode.classList.remove('has-logo');this.remove()")
     end
     tag.span(safe_join([ initials, logo ].compact), class: [ "avatar", "avatar-#{size}", ("has-logo" if logo) ],

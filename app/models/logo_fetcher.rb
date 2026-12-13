@@ -3,7 +3,8 @@ require "resolv"
 require "ipaddr"
 require "cgi"
 
-# Finds a listing's icon on its own site: the <link rel="icon"> tags on the home page, then /favicon.ico.
+# Finds a listing's icon on its own site: the <link rel="icon"> tags on the home page, then /favicon.ico,
+# then the logo <img> in the page, then its og:image share picture.
 #
 # The URL comes from whoever made the listing, so every request is guarded: http(s) on ports 80/443 only,
 # the host must resolve to a public address (we then connect to that exact address, so DNS can't be
@@ -17,6 +18,8 @@ class LogoFetcher
   MAX_IMAGE = 512 * 1024
   MAX_PAGE = 1024 * 1024
   MIN_SIZE = 32 # px; smaller icons look worse than initials when scaled up
+  GOOD_SIZE = 64 # px; a smaller icon is kept only if no later candidate is at least this big
+  SRCSET_WIDTH = 256 # px; from a srcset, the smallest copy at least this wide
   TIMEOUT = 5
   MAX_REDIRECTS = 3
   PRIVATE_RANGES = %w[
@@ -31,30 +34,36 @@ class LogoFetcher
     @resolver = resolver
   end
 
+  # The first candidate at least GOOD_SIZE wide (or of unknown size); else the first small one that passed.
+  # One failing candidate (too big, timed out) moves on to the next instead of ending the search.
   def call
+    small = nil
     candidates.each do |url|
-      body, = @http.call(url, MAX_IMAGE)
+      body, = fetch(url, MAX_IMAGE)
       next unless body
       type = self.class.image_type(body) or next
       size = self.class.pixel_size(body, type)
       next if size && size < MIN_SIZE
-      return Result.new(body, type, url)
+      result = Result.new(body, type, url)
+      return result unless size && size < GOOD_SIZE
+      small ||= result
     end
-    nil
+    small
   rescue StandardError => e
     Rails.logger.info("Logo fetch failed for #{@site}: #{e.class}: #{e.message}")
-    nil
+    small
   end
 
-  # Icon URLs from the home page, biggest first, then /favicon.ico, then the logo image in the page header
-  # (some sites, e.g. Shopify stores without a favicon set, have only that).
+  # Icon URLs from the home page, biggest first, then /favicon.ico, then the logo image on the page
+  # (some sites, e.g. Shopify stores without a favicon set, have only that), then the og:image.
   def candidates
-    html, _, final = @http.call(@site.to_s, MAX_PAGE)
+    html, _, final = fetch(@site.to_s, MAX_PAGE)
     html = html&.force_encoding("UTF-8")&.scrub
     base = final || @site
     icons = html ? self.class.icon_links(html, base) : []
     logos = html ? self.class.logo_images(html, base) : []
-    (icons + [ URI.join(@site, "/favicon.ico").to_s ] + logos).map { |u| self.class.full_size(u) }.uniq.first(6)
+    shares = html ? self.class.share_images(html, base) : []
+    (icons + [ URI.join(@site, "/favicon.ico").to_s ] + logos + shares).map { |u| self.class.full_size(u) }.uniq.first(8)
   end
 
   def self.tag_attrs(tag)
@@ -72,12 +81,39 @@ class LogoFetcher
     url
   end
 
-  # The first <img> whose class or id says "logo" (the site header's logo), skipping svg and data: URLs.
+  # The first <img> that says "logo" in its class, id, alt text or file name (the site header's logo),
+  # skipping svg and data: URLs. Lazy-loaded images keep the real URL in data-src.
   def self.logo_images(html, base)
     html.scan(/<img\b[^>]*>/i).lazy.filter_map do |tag|
       attrs = tag_attrs(tag)
-      next unless "#{attrs['class']} #{attrs['id']}".match?(/logo/i)
-      src = attrs["src"].to_s.strip
+      src = [ attrs["src"], attrs["data-src"], attrs["data-lazy-src"] ].map { |v| v.to_s.strip }.find { |v| v.present? && !v.start_with?("data:") }
+      file = src.to_s.split("?").first.to_s.split("/").last.to_s
+      next unless "#{attrs['class']} #{attrs['id']} #{attrs['alt']} #{file}".match?(/logo/i)
+      src = srcset_pick(attrs["srcset"].presence || attrs["data-srcset"]) || src
+      next if src.blank? || src.match?(/\.svg(\?|\z)/i)
+      URI.join(base.to_s, src).to_s
+    rescue URI::Error
+      nil
+    end.first(1)
+  end
+
+  # From "a.png 150w, b.png 300w, c.png 2048w": the smallest copy at least SRCSET_WIDTH wide, else the widest.
+  # Saves fetching a 2 MB original when the page offers a small copy.
+  def self.srcset_pick(srcset)
+    sizes = srcset.to_s.split(/,\s+/).filter_map do |entry|
+      url, width = entry.strip.split(/\s+/, 2)
+      [ width.to_s[/\A(\d+)w\z/, 1].to_i, url ] if url.present? && !url.start_with?("data:")
+    end
+    return if sizes.empty?
+    (sizes.select { |w, _| w >= SRCSET_WIDTH }.min_by(&:first) || sizes.max_by(&:first)).last
+  end
+
+  # The page's share picture (og:image, twitter:image): a last resort, it is often a wide banner.
+  def self.share_images(html, base)
+    html.scan(/<meta\b[^>]*>/i).filter_map do |tag|
+      attrs = tag_attrs(tag)
+      next unless %w[og:image og:image:url og:image:secure_url twitter:image].include?((attrs["property"] || attrs["name"]).to_s.downcase)
+      src = attrs["content"].to_s.strip
       next if src.empty? || src.start_with?("data:") || src.match?(/\.svg(\?|\z)/i)
       URI.join(base.to_s, src).to_s
     rescue URI::Error
@@ -139,7 +175,15 @@ class LogoFetcher
 
   private
 
-  # [body, content_type, final_url], or nil on any non-200 answer.
+  def fetch(url, limit)
+    @http.call(url, limit)
+  rescue Blocked, SocketError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError, Net::HTTPBadResponse, URI::Error, IOError => e
+    Rails.logger.info("Logo fetch skipped #{url}: #{e.class}: #{e.message}")
+    nil
+  end
+
+  # [body, content_type, final_url], or nil on a non-200 answer. An HTML page is kept whatever its status:
+  # a site in maintenance mode answers 503 but its page still shows the logo.
   def get(url, limit)
     uri = URI.parse(url)
     (MAX_REDIRECTS + 1).times do
@@ -156,7 +200,7 @@ class LogoFetcher
           if res.is_a?(Net::HTTPRedirection) && res["location"]
             break [ :redirect, URI.join(uri, res["location"]) ]
           end
-          break nil unless res.is_a?(Net::HTTPSuccess)
+          break nil unless res.is_a?(Net::HTTPSuccess) || res.content_type.to_s.include?("html")
 
           # A page only needs its <head> and header, so a big one is cut at the limit; an image must fit.
           html = res.content_type.to_s.include?("html")

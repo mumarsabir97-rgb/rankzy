@@ -25,6 +25,34 @@ class LogoFetcherTest < ActiveSupport::TestCase
     assert_nil fetcher("https://shop.example" => "<link rel=icon href=/i.png>", "https://shop.example/i.png" => PNG16).call
   end
 
+  test "finds the logo image by its file name, and takes a mid-size copy from its srcset" do
+    html = %(<img src="/up/Acme-Logo-White.png" class="sp-image" srcset="/up/Acme-Logo-White-150x150.png 150w, /up/Acme-Logo-White-300x89.png 300w, /up/Acme-Logo-White.png 2048w">)
+    assert_equal [ "https://shop.example/favicon.ico", "https://shop.example/up/Acme-Logo-White-300x89.png" ],
+                 fetcher("https://shop.example" => html).candidates
+  end
+
+  test "uses the og:image when the page has nothing else" do
+    html = %(<meta property="og:image" content="https://shop.example/share.png">)
+    assert_equal "https://shop.example/share.png", fetcher("https://shop.example" => html, "https://shop.example/share.png" => PNG64).call.source_url
+  end
+
+  test "prefers a large logo to a small favicon, but keeps the small one if nothing better turns up" do
+    png40 = "\x89PNG\r\n\x1a\n".b + "\x00\x00\x00\x0dIHDR".b + [ 40, 40 ].pack("NN") + ("\x00".b * 40)
+    html = %(<link rel="icon" href="/fav.png"><img class="site-logo" src="/logo.png">)
+    pages = { "https://shop.example" => html, "https://shop.example/fav.png" => png40 }
+    assert_equal "https://shop.example/fav.png", fetcher(pages).call.source_url
+    assert_equal "https://shop.example/logo.png", fetcher(pages.merge("https://shop.example/logo.png" => PNG64)).call.source_url
+  end
+
+  test "a candidate that fails moves on to the next one" do
+    http = lambda do |u, _limit|
+      raise LogoFetcher::Blocked, "too big" if u.end_with?("/big.png")
+      { "https://shop.example" => %(<link rel="icon" href="/big.png">), "https://shop.example/favicon.ico" => PNG64 }[u]&.then { |b| [ b.dup, "text/html", u ] }
+    end
+    result = LogoFetcher.new("https://shop.example", http: http, resolver: ->(_) { [ "93.184.216.34" ] }).call
+    assert_equal "https://shop.example/favicon.ico", result.source_url
+  end
+
   test "asks Shopify's CDN for a large copy, not the 32px favicon the theme requests" do
     html = %(<link rel="icon" type="image/png" href="//cdn.example/cdn/shop/files/fav.png?crop=center&height=32&v=1&width=32">)
     assert_equal "https://cdn.example/cdn/shop/files/fav.png?v=1&width=256", fetcher("https://shop.example" => html).candidates.first

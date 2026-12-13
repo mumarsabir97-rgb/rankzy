@@ -24,6 +24,46 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
     <%= stylesheet_link_tag "application" %>
+    <script>
+      // A listing logo fills its tile. A square one covers it edge to edge. A wide or tall one is fitted whole,
+      // on the colour of its own edges, so the gap around it reads as part of the logo. Where those edges are
+      // see-through: a badge (one colour over most of the image, like a round icon) paints the tile in that
+      // colour; a thin mark gets a dark tile if it is light (a white logo would vanish on white), else white.
+      // Runs from each logo's onload, so it lives in <head>, ahead of any image.
+      function fitLogo(img) {
+        var w = img.naturalWidth, h = img.naturalHeight, box = img.parentNode;
+        if (!w || !h || !box) return;
+        var ratio = w / h, n = 24, data;
+        img.classList.toggle("logo-fit", ratio < 0.8 || ratio > 1.25);
+        try {
+          var c = document.createElement("canvas");
+          c.width = c.height = n;
+          var ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0, n, n);
+          data = ctx.getImageData(0, 0, n, n).data;
+        } catch (e) { return; }
+        var edge = 0, solid = 0, r = 0, g = 0, b = 0, lit = 0, inked = 0, buckets = {}, top = null;
+        var avg = function (t) { return "rgb(" + [t[1], t[2], t[3]].map(function (v) { return Math.round(v / t[0]); }) + ")"; };
+        for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+          var i = (y * n + x) * 4, a = data[i + 3];
+          if (a > 230) {
+            var k = (data[i] >> 5) + "," + (data[i + 1] >> 5) + "," + (data[i + 2] >> 5);
+            var t = buckets[k] || (buckets[k] = [0, 0, 0, 0]);
+            t[0]++; t[1] += data[i]; t[2] += data[i + 1]; t[3] += data[i + 2];
+            if (!top || t[0] > top[0]) top = t;
+          }
+          if (a > 128) { inked++; lit += (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255; }
+          if (x && y && x < n - 1 && y < n - 1) continue;
+          edge++;
+          if (a > 230) { solid++; r += data[i]; g += data[i + 1]; b += data[i + 2]; }
+        }
+        var bg = solid > edge * 0.85 ? avg([solid, r, g, b])
+               : top && top[0] > n * n * 0.4 ? avg(top)
+               : inked && lit / inked > 0.75 ? "#16181d" : "#fff";
+        box.style.background = bg;
+        box.style.borderColor = "transparent";
+      }
+    </script>
   </head>
   <body>
     <header class="site-header">
