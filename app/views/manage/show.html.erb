@@ -1,5 +1,9 @@
 <% content_for :title, "Manage #{@listing.name}" %>
 
+<% if params[:from] == "admin" %>
+  <%= link_to "← Back to admin", admin_listings_path, class: "back-link" %>
+<% end %>
+
 <div class="form-layout">
   <section class="card">
     <p class="eyebrow">Private manage page</p>
