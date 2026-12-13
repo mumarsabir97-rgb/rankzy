@@ -1,93 +1,91 @@
 <% full = @show_claim_prices %>
 <% big_bid = 10_000 # highlighted in the Latest bids bar %>
+<% t = @traffic[:stats] %>
+
+<section class="hero" aria-labelledby="hero-heading">
+  <h1 id="hero-heading" class="hero-eyebrow">Pakistan's pay-to-rank leaderboard</h1>
+  <%= form_with url: new_listing_path, method: :get, class: "hero-form", data: { hero_form: true } do %>
+    <div class="hero-title">
+      <span>Claim <span id="hero-rank">#1</span> for</span>
+      <span class="hero-stepper" data-stepper data-autosize data-step="<%= BidRules::STEP %>" data-min="<%= BidRules::MIN_CLAIM %>"
+            data-totals="<%= @all_totals.first(1000).to_json %>" data-base="0" data-top-min="<%= @price_for_top %>"
+            data-hint="hero-hint" data-rank-el="hero-rank">
+        <button type="button" class="step-btn" data-delta="-1" aria-label="Lower the bid by <%= pkr(BidRules::STEP) %>">−</button>
+        <label class="hero-amt">
+          <span>Rs</span>
+          <input type="text" name="amount" value="<%= number_with_delimiter(@price_for_top) %>" inputmode="numeric" autocomplete="off" aria-label="Bid amount in rupees">
+        </label>
+        <button type="button" class="step-btn" data-delta="1" aria-label="Raise the bid by <%= pkr(BidRules::STEP) %>">+</button>
+      </span>
+    </div>
+    <p id="hero-hint" class="hero-hint" aria-live="polite"></p>
+
+    <div class="hero-input">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg>
+      <label for="hero-url" class="sr-only">Your product's website, or an X handle</label>
+      <input type="text" id="hero-url" name="url" placeholder="Your product URL or @handle" required
+             autocomplete="url" autocapitalize="off" spellcheck="false" maxlength="300">
+    </div>
+    <button type="submit" class="btn btn-primary btn-hero" data-hero-submit>
+      <span class="btn-label">Claim rank</span><span class="spinner" aria-hidden="true"></span>
+    </button>
+    <p class="hero-sub">Showcase your brand. Outrank the competition.</p>
+  <% end %>
+</section>
+
+<div class="live-strip">
+  <span class="live-dot" aria-hidden="true"></span>
+  <% if t[:online] >= Visit::ONLINE_MIN %>
+    <span><strong class="num"><%= number_with_delimiter(t[:online]) %></strong> online</span><span class="sep" aria-hidden="true">·</span>
+  <% end %>
+  <span><strong class="num"><%= number_with_delimiter(t[:visitors]) %></strong> <%= @traffic[:days] == 1 ? "visitors today" : "visitors this week" %></span>
+  <span class="sep" aria-hidden="true">·</span>
+  <%= link_to "Stats", traffic_path %>
+</div>
 
 <% if @ticker.any? %>
   <div class="ticker" aria-label="Latest bids">
-    <span class="ticker-label"><span class="ticker-dot"></span>Latest<br>bids</span>
+    <span class="ticker-label"><span class="ticker-dot" aria-hidden="true"></span>Live</span>
     <div class="ticker-track">
       <% @ticker.each_with_index do |p, i| %>
         <% rank = @current_ranks[p.listing_id] %>
         <% big = p.amount >= big_bid %>
         <%= link_to (p.listing.active? ? listing_path(p.listing) : root_path), class: "tick #{'tick-first' if i.zero?} #{'tick-big' if big}" do %>
           <%= avatar_for(p.listing, size: "xs") %>
-          <span class="tick-body">
-            <span class="tick-top">
-              <strong><%= p.listing.name %></strong>
-              <% if big %><span class="tick-flag">Big bid</span><% end %>
-            </span>
-            <span class="tick-bottom">
-              <span class="tick-kind"><%= p.claim? ? "joined" : "raised" %></span>
-              <span class="tick-amt">+<%= pkr(p.amount) %></span>
-              <% if rank %><span class="tick-rank">now #<%= rank %></span><% end %>
-              <%= ago_tag(p.approved_at, class: "tick-time") %>
-            </span>
-          </span>
+          <strong class="tick-name"><%= p.listing.name %></strong>
+          <span class="tick-kind"><%= p.claim? ? "joined" : "raised" %></span>
+          <span class="tick-amt">+<%= pkr(p.amount) %></span>
+          <% if rank %><span class="tick-rank">↑ #<%= rank %></span><% end %>
+          <%= ago_tag(p.approved_at, class: "tick-time") %>
         <% end %>
       <% end %>
     </div>
   </div>
 <% end %>
 
-<section class="summary">
-  <div class="sum-main">
-    <span class="label">Price to take #1</span>
-    <strong class="num"><%= pkr(@price_for_top) %></strong>
-    <%= link_to "Take #1", new_listing_path(rank: 1), class: "btn btn-primary btn-sm" %>
-  </div>
-  <div>
-    <span class="label">Current #1</span>
-    <strong><%= @top ? link_to(@top.name, listing_path(@top)) : "Nobody yet" %></strong>
-  </div>
-  <div><span class="label">Bid today</span><strong class="num"><%= pkr(@stats[:today]) %></strong></div>
-  <div><span class="label">Bid all-time</span><strong class="num"><%= pkr(@stats[:raised]) %></strong></div>
-  <div><span class="label">Listed</span><strong class="num"><%= number_with_delimiter(@stats[:listings]) %></strong></div>
-</section>
-
 <div class="board-layout">
-  <aside class="rail rail-left">
-    <% t = @traffic[:stats] %>
-    <div class="panel rail-card traffic-card">
-      <div class="rail-head">
-        <h3><%= @traffic[:days] == 1 ? "Visitors today" : "Visitors this week" %></h3>
-        <%= link_to "Full map", traffic_path(range: (@traffic[:days] == 1 ? "today" : "7d")) %>
-      </div>
-      <p class="traffic-line">
-        <strong class="num"><%= number_with_delimiter(t[:visitors]) %></strong> visitors
-        <% if t[:online] >= Visit::ONLINE_MIN %>
-          <span class="sep">·</span><span class="live-dot"></span><strong class="num"><%= number_with_delimiter(t[:online]) %></strong> online
+  <section class="board-main" aria-labelledby="board-heading">
+    <h2 id="board-heading" class="sr-only">Leaderboard</h2>
+    <div class="board-controls">
+      <nav class="seg-toggle" aria-label="Board">
+        <%= link_to board_path_for(board: "all"), class: ("active" if @board == "all"), aria: { current: ("page" if @board == "all") } do %>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg>All-time
         <% end %>
-      </p>
-      <%= link_to traffic_path, class: "mini-map", aria: { label: "Open the traffic map" } do %>
-        <%= render "traffic/map", map: @traffic[:map] %>
-      <% end %>
-      <% if @traffic[:cities].any? %>
-        <p class="muted small traffic-cities">Top: <%= @traffic[:cities].keys.map(&:first).join(" · ") %><% if t[:countries] > 1 %> · <%= t[:countries] %> countries<% end %></p>
-      <% end %>
-    </div>
-  </aside>
-
-  <section class="panel board-main">
-    <div class="toolbar">
-      <nav class="tabs" aria-label="Board">
-        <%= link_to "All-time", board_path_for(board: "all"), class: ("active" if @board == "all") %>
-        <%= link_to "Today", board_path_for(board: "today"), class: ("active" if @board == "today") %>
+        <%= link_to board_path_for(board: "today"), class: ("active" if @board == "today"), aria: { current: ("page" if @board == "today") } do %>
+          <span class="pulse-dot" aria-hidden="true"></span>Today
+        <% end %>
       </nav>
-      <%= form_with url: root_path, method: :get, class: "filter" do %>
-        <% if @board == "today" %><input type="hidden" name="board" value="today"><% end %>
-        <label for="category" class="muted small">Category</label>
-        <select name="category" id="category" onchange="this.form.submit()">
-          <option value="">All categories</option>
-          <% Listing::CATEGORIES.each do |c| %>
-            <option value="<%= c %>" <%= "selected" if @category == c %>><%= c %></option>
-          <% end %>
-        </select>
-        <noscript><button class="btn btn-sm">Go</button></noscript>
-      <% end %>
+      <nav class="cat-pills" aria-label="Category">
+        <%= link_to "All", board_path_for(category: nil), class: ("active" unless @category), aria: { current: ("page" unless @category) } %>
+        <% Listing::CATEGORIES.each do |c| %>
+          <%= link_to c, board_path_for(category: c), class: ("active" if @category == c), aria: { current: ("page" if @category == c) } %>
+        <% end %>
+      </nav>
     </div>
 
     <% if @rows.empty? %>
       <div class="empty">
-        <p><strong>No listings here yet.</strong></p>
+        <p class="empty-title">No listings here yet.</p>
         <p class="muted">The top spot is open. Listings start at <%= pkr(BidRules::MIN_CLAIM) %>.</p>
         <%= link_to "List your product", new_listing_path(category: @category), class: "btn btn-primary" %>
       </div>
@@ -103,7 +101,7 @@
       <%= render "shared/pagination", page: @page, total_pages: @total_pages %>
     <% end %>
 
-    <p class="panel-note">
+    <p class="board-note">
       <% if @board == "today" %>
         Ranked by money bid since midnight (PKT). Resets every night.
       <% else %>
@@ -112,7 +110,24 @@
     </p>
   </section>
 
-  <aside class="rail rail-right">
+  <aside class="rail" aria-label="Platform statistics">
+    <div class="panel rail-card">
+      <h3>Platform stats</h3>
+      <div class="summary">
+        <div class="sum-main">
+          <span class="label">Price to take #1</span>
+          <strong class="num"><%= pkr(@price_for_top) %></strong>
+        </div>
+        <div class="sum-top">
+          <span class="label">Current #1</span>
+          <strong><%= @top ? link_to(@top.name, listing_path(@top)) : "Nobody yet" %></strong>
+        </div>
+        <div><span class="label">Bid today</span><strong class="num"><%= pkr(@stats[:today]) %></strong></div>
+        <div><span class="label">Bid all-time</span><strong class="num"><%= pkr(@stats[:raised]) %></strong></div>
+        <div><span class="label">Listed</span><strong class="num"><%= number_with_delimiter(@stats[:listings]) %></strong></div>
+      </div>
+    </div>
+
     <div class="panel rail-card">
       <div class="rail-head">
         <h3>Biggest bids today</h3>
@@ -133,6 +148,25 @@
       <% end %>
     </div>
 
+    <div class="panel rail-card traffic-card">
+      <div class="rail-head">
+        <h3><%= @traffic[:days] == 1 ? "Visitors today" : "Visitors this week" %></h3>
+        <%= link_to "Full map", traffic_path(range: (@traffic[:days] == 1 ? "today" : "7d")) %>
+      </div>
+      <p class="traffic-line">
+        <strong class="num"><%= number_with_delimiter(t[:visitors]) %></strong> visitors
+        <% if t[:online] >= Visit::ONLINE_MIN %>
+          <span class="sep">·</span><span class="live-dot"></span><strong class="num"><%= number_with_delimiter(t[:online]) %></strong> online
+        <% end %>
+      </p>
+      <%= link_to traffic_path, class: "mini-map", aria: { label: "Open the traffic map" } do %>
+        <%= render "traffic/map", map: @traffic[:map] %>
+      <% end %>
+      <% if @traffic[:cities].any? %>
+        <p class="muted small traffic-cities">Top: <%= @traffic[:cities].keys.map(&:first).join(" · ") %><% if t[:countries] > 1 %> · <%= t[:countries] %> countries<% end %></p>
+      <% end %>
+    </div>
+
     <div class="panel rail-card">
       <h3>How it works</h3>
       <ol class="how">
@@ -142,11 +176,21 @@
       </ol>
       <%= link_to "Read the rules", rules_path, class: "small" %>
     </div>
-
-    <div class="panel rail-card rail-cta">
-      <h3>Get your product listed</h3>
-      <p class="muted small">Listings start at <%= pkr(BidRules::MIN_CLAIM) %>. Live as soon as your payment is confirmed.</p>
-      <%= link_to "List your product", new_listing_path, class: "btn btn-primary btn-block" %>
-    </div>
   </aside>
 </div>
+
+<script>
+  // Hero: "Claim rank" waits for a website or handle, and shows a spinner while the claim form loads.
+  (function () {
+    var form = document.querySelector("[data-hero-form]");
+    if (!form) return;
+    var url = form.querySelector("#hero-url");
+    var btn = form.querySelector("[data-hero-submit]");
+    function sync() { btn.disabled = url.value.trim() === ""; }
+    url.addEventListener("input", sync);
+    form.addEventListener("submit", function () { btn.classList.add("is-loading"); btn.setAttribute("aria-busy", "true"); });
+    // Coming back with the browser's Back button must not leave the spinner running.
+    window.addEventListener("pageshow", function () { btn.classList.remove("is-loading"); btn.removeAttribute("aria-busy"); sync(); });
+    sync();
+  })();
+</script>

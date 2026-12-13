@@ -1,10 +1,6 @@
 class ApplicationController < ActionController::Base
   # Colour themes defined in application.css. Default first.
-  THEMES = {
-    "gold" => "Charcoal & Gold",
-    "emerald" => "Emerald & Mint",
-    "navy" => "Navy & Amber"
-  }.freeze
+  THEMES = { "light" => "Light", "dark" => "Dark" }.freeze
 
   helper_method :current_theme, :price_to_take_top, :owns_listing?
 
@@ -52,7 +48,7 @@ class ApplicationController < ActionController::Base
     @price_to_take_top ||= BidRules.min_for_rank(1, Listing.active_totals)
   end
 
-  # Visitors pick a theme with the switcher (?theme=navy); the choice is remembered for a year.
+  # Visitors flip the theme with the sun/moon button (?theme=dark); the choice is remembered for a year.
   def current_theme
     @current_theme ||= begin
       cookies[:theme] = { value: params[:theme], expires: 1.year } if THEMES.key?(params[:theme])

@@ -43,16 +43,31 @@ class FlowTest < ActionDispatch::IntegrationTest
     assert_select ".claim-link", 0
   end
 
-  test "charcoal & gold is the default theme; a picked theme is remembered" do
+  test "light is the default theme; the header toggle switches to dark and it is remembered" do
     get root_path
-    assert_select "html[data-theme=gold]"
-    assert_select ".theme-switcher a.active", "Charcoal & Gold"
-    get root_path(theme: "navy")
-    assert_select "html[data-theme=navy]"
+    assert_select "html[data-theme=light]"
+    assert_select "a.theme-toggle[href=?]", root_path(theme: "dark")
+    get root_path(theme: "dark")
+    assert_select "html[data-theme=dark]"
+    assert_select "a.theme-toggle[href=?]", root_path(theme: "light")
     get faq_path
-    assert_select "html[data-theme=navy]"
+    assert_select "html[data-theme=dark]"
     get root_path(theme: "nonsense")
-    assert_select "html[data-theme=navy]"
+    assert_select "html[data-theme=dark]"
+  end
+
+  test "the hero offers the price to take #1 and hands the website and amount to the claim form" do
+    Listing.create!(name: "Top", tagline: "x", url: "top.pk", category: "AI", contact_email: "a@top.pk",
+                    status: "active", total_amount: 3_000, activated_at: 1.day.ago)
+    get root_path
+    assert_select "form.hero-form[action=?][method=get]", new_listing_path
+    assert_select ".hero-form input[name=amount][value=?]", "3,500"
+    assert_select ".hero-form input[name=url][required]"
+    assert_select ".cat-pills a", Listing::CATEGORIES.size + 1
+
+    get new_listing_path(url: "kapra.pk", amount: "3,500")
+    assert_response :success
+    assert_select "input[name=amount][value='3500']"
   end
 
   test "full claim flow: list, pay, approve, then raise" do
