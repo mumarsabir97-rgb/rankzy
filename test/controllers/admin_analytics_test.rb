@@ -3,17 +3,18 @@ require "test_helper"
 class AdminAnalyticsTest < ActionDispatch::IntegrationTest
   setup do
     ENV["ADMIN_PASSWORD"] = "secret"
-    @admin = { "HTTP_AUTHORIZATION" => ActionController::HttpAuthentication::Basic.encode_credentials("admin", "secret") }
+    sign_in_admin
   end
 
   test "needs the admin password" do
+    delete admin_logout_path
     get admin_analytics_path
-    assert_response :unauthorized
+    assert_redirected_to admin_login_path
   end
 
   test "renders every range, empty or not" do
     AdminStats::RANGES.each_key do |range|
-      get admin_analytics_path(range: range), headers: @admin
+      get admin_analytics_path(range: range)
       assert_response :success
     end
 
@@ -23,7 +24,7 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
     listing.payments.create!(amount: 1_000, kind: "topup").submit_proof(pay_method: "raast", reference: "TID12345", payer_name: "Ali")
 
     AdminStats::RANGES.each_key do |range|
-      get admin_analytics_path(range: range), headers: @admin
+      get admin_analytics_path(range: range)
       assert_response :success
     end
     assert_select ".vchart", 3

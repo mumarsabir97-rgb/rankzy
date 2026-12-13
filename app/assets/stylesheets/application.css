@@ -352,7 +352,7 @@ main.wrap { padding-top: 24px; padding-bottom: 72px; }
 .form-layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: start; }
 .field { margin-bottom: 16px; }
 .field label { display: block; font-weight: 600; margin-bottom: 6px; font-size: .9rem; }
-input[type=text], input[type=email], input[type=tel], input[type=number], input[type=search], select, textarea {
+input[type=text], input[type=email], input[type=password], input[type=tel], input[type=number], input[type=search], select, textarea {
   width: 100%; padding: .7rem .95rem; border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: 1rem; font-family: inherit;
   background: var(--card); color: var(--ink); transition: border-color .15s, box-shadow .15s;
 }
@@ -488,6 +488,11 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .reject-form { display: flex; gap: 4px; }
 .input-sm { padding: .35rem .5rem !important; font-size: .85rem !important; }
 .search { display: flex; gap: 8px; margin-bottom: 16px; max-width: 420px; }
+.login-card { max-width: 400px; margin: 56px auto; }
+.login-card h1 { margin-bottom: 4px; }
+.login-card form { margin-top: 20px; }
+.login-submit { width: 100%; justify-content: center; }
+.inline-form { display: inline; margin: 0; }
 
 /* Admin analytics */
 .an-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }

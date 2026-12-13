@@ -19,7 +19,8 @@ class TrafficTest < ActionDispatch::IntegrationTest
   test "bots, admin pages and errors are not counted" do
     get root_path, headers: { "HTTP_USER_AGENT" => "Googlebot/2.1" }
     ENV["ADMIN_PASSWORD"] = "secret"
-    get admin_root_path, headers: BROWSER.merge("HTTP_AUTHORIZATION" => ActionController::HttpAuthentication::Basic.encode_credentials("admin", "secret"))
+    sign_in_admin
+    get admin_root_path, headers: BROWSER
     get listing_path("no-such-listing"), headers: BROWSER
     assert_equal 0, Visit.count
   end

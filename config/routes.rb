@@ -21,6 +21,9 @@ Rails.application.routes.draw do
 
   namespace :admin do
     root "payments#index"
+    get "login", to: "sessions#new", as: :login
+    post "login", to: "sessions#create"
+    delete "logout", to: "sessions#destroy", as: :logout
     get "analytics", to: "analytics#index"
     resources :payments, only: :index do
       member do

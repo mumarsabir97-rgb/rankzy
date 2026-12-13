@@ -13,12 +13,19 @@
     <header class="site-header">
       <div class="wrap header-inner">
         <%= link_to admin_root_path, class: "logo" do %><%= render "shared/mark" %><span class="logo-text">rankzy <small>admin</small></span><% end %>
-        <nav class="nav-pills" aria-label="Admin">
-          <%= nav_link "Payments", admin_payments_path, controller_name == "payments" %>
-          <%= nav_link "Listings", admin_listings_path, controller_name == "listings" %>
-          <%= nav_link "Analytics", admin_analytics_path, controller_name == "analytics" %>
-        </nav>
-        <div class="nav-actions"><%= link_to "View site ↗", root_path, class: "btn btn-sm" %></div>
+        <% if admin_signed_in? %>
+          <nav class="nav-pills" aria-label="Admin">
+            <%= nav_link "Payments", admin_payments_path, controller_name == "payments" %>
+            <%= nav_link "Listings", admin_listings_path, controller_name == "listings" %>
+            <%= nav_link "Analytics", admin_analytics_path, controller_name == "analytics" %>
+          </nav>
+        <% end %>
+        <div class="nav-actions">
+          <%= link_to "View site ↗", root_path, class: "btn btn-sm" %>
+          <% if admin_signed_in? %>
+            <%= button_to "Sign out", admin_logout_path, method: :delete, class: "btn btn-sm", form_class: "inline-form" %>
+          <% end %>
+        </div>
       </div>
     </header>
     <main class="wrap">

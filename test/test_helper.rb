@@ -20,3 +20,9 @@ module ActiveSupport
     end
   end
 end
+
+class ActionDispatch::IntegrationTest
+  def sign_in_admin(username: "admin", password: ENV.fetch("ADMIN_PASSWORD"))
+    post admin_login_path, params: { username: username, password: password }
+  end
+end

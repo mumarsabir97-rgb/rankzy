@@ -4,7 +4,7 @@ class FlowTest < ActionDispatch::IntegrationTest
   include ActionMailer::TestHelper
   setup do
     ENV["ADMIN_PASSWORD"] = "secret"
-    @admin = { "HTTP_AUTHORIZATION" => ActionController::HttpAuthentication::Basic.encode_credentials("admin", "secret") }
+    sign_in_admin
   end
 
   test "leaderboard renders, both boards" do
@@ -179,7 +179,7 @@ class FlowTest < ActionDispatch::IntegrationTest
     assert payment.reload.submitted?
 
     assert_enqueued_email_with PaymentMailer.with(payment: payment), :approved do
-      patch approve_admin_payment_path(payment.id), headers: @admin
+      patch approve_admin_payment_path(payment.id)
     end
     assert payment.reload.approved?
     listing = payment.listing.reload
@@ -305,9 +305,11 @@ class FlowTest < ActionDispatch::IntegrationTest
   end
 
   test "admin requires password" do
+    delete admin_logout_path
     get admin_root_path
-    assert_response :unauthorized
-    get admin_root_path, headers: @admin
+    assert_redirected_to admin_login_path
+    sign_in_admin
+    get admin_root_path
     assert_response :success
   end
 end

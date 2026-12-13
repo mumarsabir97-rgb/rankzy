@@ -1,0 +1,17 @@
+<section class="card login-card">
+  <h1>Admin sign in</h1>
+  <p class="muted">Use the admin username and password set on the server.</p>
+
+  <%= form_with url: admin_login_path, method: :post do %>
+    <div class="field">
+      <%= label_tag :username, "Username" %>
+      <%= text_field_tag :username, params[:username], required: true, autofocus: true,
+                         autocomplete: "username", autocapitalize: "none", spellcheck: false %>
+    </div>
+    <div class="field">
+      <%= label_tag :password, "Password" %>
+      <%= password_field_tag :password, nil, required: true, autocomplete: "current-password" %>
+    </div>
+    <%= submit_tag "Sign in", class: "btn btn-primary login-submit" %>
+  <% end %>
+</section>
