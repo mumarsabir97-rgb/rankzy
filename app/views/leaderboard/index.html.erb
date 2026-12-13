@@ -64,19 +64,30 @@
 <% if @ticker.any? %>
   <div class="ticker" aria-label="Latest bids">
     <span class="ticker-label"><span class="ticker-dot" aria-hidden="true"></span>Live</span>
+    <%# Two identical sets side by side, slid left by half: the loop never jumps. Short lists repeat to fill the bar. %>
+    <% set = @ticker.to_a * (8.0 / @ticker.size).ceil %>
     <div class="ticker-track">
-      <% @ticker.each_with_index do |p, i| %>
-        <% rank = @current_ranks[p.listing_id] %>
-        <% big = p.amount >= big_bid %>
-        <%= link_to (p.listing.active? ? listing_path(p.listing) : root_path), class: "tick #{'tick-first' if i.zero?} #{'tick-big' if big}" do %>
-          <%= avatar_for(p.listing, size: "xs") %>
-          <strong class="tick-name"><%= p.listing.name %></strong>
-          <span class="tick-kind"><%= p.claim? ? "joined" : "raised" %></span>
-          <span class="tick-amt">+<%= pkr(p.amount) %></span>
-          <% if rank %><span class="tick-rank">↑ #<%= rank %></span><% end %>
-          <%= ago_tag(p.approved_at, class: "tick-time") %>
+      <div class="ticker-rail" style="--ticker-dur: <%= set.size * 4 %>s">
+        <% 2.times do |copy| %>
+          <div class="ticker-set"<%= ' aria-hidden="true"'.html_safe if copy == 1 %>>
+            <% set.each_with_index do |p, i| %>
+              <% rank = @current_ranks[p.listing_id] %>
+              <% big = p.amount >= big_bid %>
+              <% dup = copy == 1 || i >= @ticker.size %>
+              <%= link_to (p.listing.active? ? listing_path(p.listing) : root_path),
+                          class: "tick #{'tick-first' if i.zero?} #{'tick-big' if big} #{'tick-dup' if dup}",
+                          tabindex: (dup ? -1 : nil), aria: { hidden: (dup ? true : nil) } do %>
+                <%= avatar_for(p.listing, size: "xs") %>
+                <strong class="tick-name"><%= p.listing.name %></strong>
+                <span class="tick-kind"><%= p.claim? ? "joined" : "raised" %></span>
+                <span class="tick-amt">+<%= pkr(p.amount) %></span>
+                <% if rank %><span class="tick-rank">↑ #<%= rank %></span><% end %>
+                <%= ago_tag(p.approved_at, class: "tick-time") %>
+              <% end %>
+            <% end %>
+          </div>
         <% end %>
-      <% end %>
+      </div>
     </div>
   </div>
 <% end %>
