@@ -70,9 +70,14 @@
       document.querySelectorAll("[data-stepper]").forEach(function (box) {
         var input = box.querySelector("input");
         var step = parseInt(box.dataset.step || "100", 10);
-        var min = parseInt(box.dataset.min || "0", 10);
-        var totals = JSON.parse(box.dataset.totals || "[]");
-        var base = parseInt(box.dataset.base || "0", 10);
+        var min, totals, base;
+        // Settings can change after load (the claim form switches to "pay the difference"): re-read on stepper:refresh.
+        function read() {
+          min = parseInt(box.dataset.min || "0", 10);
+          totals = JSON.parse(box.dataset.totals || "[]");
+          base = parseInt(box.dataset.base || "0", 10);
+        }
+        read();
         var hint = document.getElementById(box.dataset.hint);
         var isText = input.type === "text";
         function fmt(n) { return "Rs " + n.toLocaleString("en-US"); }
@@ -94,6 +99,7 @@
           });
         });
         input.addEventListener("input", function () { size(); update(); });
+        box.addEventListener("stepper:refresh", function () { read(); size(); update(); });
         size();
         update();
       });

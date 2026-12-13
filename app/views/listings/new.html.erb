@@ -23,10 +23,11 @@
     <% end %>
     <% if @mine.any? %><p class="muted small">Or list a different product below.</p><% end %>
 
-    <%= form_with model: @listing, url: listings_path do |f| %>
+    <%= form_with model: @listing, url: listings_path, data: { claim_form: true, lookup_url: lookup_listing_path, rank: @rank_wanted } do |f| %>
       <%= render "shared/errors", record: @listing %>
+      <%= hidden_field_tag :raise_existing, "0", id: "raise_existing" %>
 
-      <div class="field">
+      <div class="field" data-new-only>
         <%= f.label :name, "Product or business name" %>
         <%= f.text_field :name, maxlength: 60, required: true, placeholder: "e.g. ChaiCode" %>
       </div>
@@ -35,11 +36,11 @@
         <%= f.text_field :url, required: true, placeholder: "yourproduct.pk or @handle" %>
         <p class="hint">Tracking and referral parameters are removed. WhatsApp, Telegram, Discord and short links aren't allowed.</p>
       </div>
-      <div class="field">
+      <div class="field" data-new-only>
         <%= f.label :tagline, "One-line tagline" %>
         <%= f.text_field :tagline, maxlength: 120, required: true, placeholder: "What does it do, in one line?" %>
       </div>
-      <div class="field">
+      <div class="field" data-new-only>
         <%= f.label :category %>
         <%= f.select :category, Listing::CATEGORIES, { include_blank: "Pick a category" }, required: true %>
       </div>
@@ -48,18 +49,20 @@
           <%= f.label :contact_email, "Email (private)" %>
           <%= f.email_field :contact_email, required: true, placeholder: "you@company.pk" %>
         </div>
-        <div class="field">
+        <div class="field" data-new-only>
           <%= f.label :contact_phone, "Phone / WhatsApp (private, optional)" %>
           <%= f.telephone_field :contact_phone, placeholder: "03XX XXXXXXX" %>
         </div>
       </div>
 
+      <div class="flash flash-notice existing-notice" id="existing-match" hidden aria-live="polite"></div>
+
       <div class="field">
-        <label for="amount">Your bid (total)</label>
+        <label for="amount" id="amount-label">Your bid (total)</label>
         <%= render "shared/stepper", name: "amount", value: @amount, min: BidRules::MIN_CLAIM, totals: @other_totals, base: 0 %>
       </div>
 
-      <%= f.submit "Continue to payment", class: "btn btn-primary btn-block" %>
+      <%= f.submit "Continue to payment", class: "btn btn-primary btn-block", id: "claim-submit" %>
       <p class="muted small center">By continuing you agree to the <%= link_to "rules", rules_path %> and <%= link_to "terms", terms_path %>. Bids are not refundable.</p>
     <% end %>
   </section>
@@ -80,3 +83,100 @@
     </ul>
   </aside>
 </div>
+
+<script>
+  // Website + email already on the board? Switch this form to "pay only the difference".
+  (function () {
+    var form = document.querySelector("[data-claim-form]");
+    if (!form) return;
+    var url = form.querySelector("#listing_url");
+    var email = form.querySelector("#listing_contact_email");
+    var box = form.querySelector("[data-stepper]");
+    var amount = box.querySelector("input");
+    var panel = document.getElementById("existing-match");
+    var flag = document.getElementById("raise_existing");
+    var label = document.getElementById("amount-label");
+    var submit = document.getElementById("claim-submit");
+    var original = { min: box.dataset.min, totals: box.dataset.totals, base: box.dataset.base };
+    var match = null, timer = null, lastKey = null;
+
+    function fmt(n) { return "Rs " + Number(n).toLocaleString("en-US"); }
+    function esc(t) { var d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
+    function value() { return parseInt(String(amount.value).replace(/,/g, ""), 10) || 0; }
+    function refreshStepper() { box.dispatchEvent(new Event("stepper:refresh")); }
+
+    function renderPanel() {
+      if (!match) return;
+      var pay = Math.max(value() - match.total, 0);
+      panel.innerHTML =
+        "<strong>" + esc(match.name) + "</strong> is already on the board at #" + match.rank +
+        " with " + fmt(match.total) + " paid. That counts towards your bid, so you pay only the difference." +
+        "<div class='stats compact'>" +
+          "<div><strong>" + fmt(match.total) + "</strong><span>already paid</span></div>" +
+          "<div><strong>" + fmt(value()) + "</strong><span>new total</span></div>" +
+          "<div><strong>" + fmt(pay) + "</strong><span>you pay now</span></div>" +
+        "</div>" +
+        (match.pending ? "<p class='small'>A payment for this listing is already in progress. Finish it, or wait until we've checked it.</p>" : "") +
+        "<p class='small'>Want to stay where you are? You don't have to raise. Your name, tagline and category stay as they are.</p>";
+      submit.value = pay > 0 ? "Continue: pay " + fmt(pay) : "Continue to payment";
+    }
+
+    function setNewOnly(hide) {
+      form.querySelectorAll("[data-new-only]").forEach(function (field) {
+        field.hidden = hide;
+        field.querySelectorAll("input, select, textarea").forEach(function (el) { el.disabled = hide; });
+      });
+    }
+
+    function apply(data) {
+      match = data && data.match ? data : null;
+      if (match) {
+        box.dataset.min = match.min_total;
+        box.dataset.totals = JSON.stringify(match.others);
+        box.dataset.base = match.total;
+        var target = match.rank_total && match.rank_total >= match.min_total ? match.rank_total : Math.max(value(), match.min_total);
+        amount.value = target;
+        amount.min = match.min_total;
+        flag.value = "1";
+        label.textContent = "Your new total";
+        panel.hidden = false;
+        setNewOnly(true);
+        renderPanel();
+      } else {
+        box.dataset.min = original.min;
+        box.dataset.totals = original.totals;
+        box.dataset.base = original.base;
+        amount.min = original.min;
+        flag.value = "0";
+        label.textContent = "Your bid (total)";
+        panel.hidden = true;
+        panel.innerHTML = "";
+        submit.value = "Continue to payment";
+        setNewOnly(false);
+      }
+      refreshStepper();
+    }
+
+    function lookup() {
+      var u = url.value.trim(), e = email.value.trim();
+      var key = u + "|" + e.toLowerCase();
+      if (key === lastKey) return;
+      lastKey = key;
+      if (!u || !e || !email.checkValidity()) { if (match) apply(null); return; }
+      var q = new URLSearchParams({ url: u, email: e });
+      if (form.dataset.rank) q.set("rank", form.dataset.rank);
+      fetch(form.dataset.lookupUrl + "?" + q, { headers: { Accept: "application/json" } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) { if (key === lastKey && (data || match)) apply(data); })
+        .catch(function () {});
+    }
+
+    [url, email].forEach(function (el) {
+      el.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(lookup, 600); });
+      el.addEventListener("change", lookup);
+    });
+    amount.addEventListener("input", renderPanel);
+    box.querySelectorAll("[data-delta]").forEach(function (b) { b.addEventListener("click", function () { setTimeout(renderPanel, 0); }); });
+    if (url.value && email.value) lookup();
+  })();
+</script>

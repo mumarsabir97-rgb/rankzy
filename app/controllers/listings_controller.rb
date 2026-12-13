@@ -2,6 +2,7 @@ class ListingsController < ApplicationController
   rate_limit to: 10, within: 1.hour, only: %i[create raise_existing], with: -> {
     redirect_to new_listing_path, alert: "Too many attempts. Please try again in a while."
   }
+  rate_limit to: 60, within: 1.hour, only: :lookup, name: "lookup", with: -> { head :too_many_requests }
 
   def new
     @listing = Listing.new(category: params[:category].presence_in(Listing::CATEGORIES),
@@ -25,7 +26,14 @@ class ListingsController < ApplicationController
 
     # Already on the board with this website and email: offer to pay only the difference.
     if (@existing = Listing.owned_by(url: @listing.url, email: @listing.contact_email))
-      show_existing(amount)
+      # The form already switched to "pay the difference" after the live lookup: go straight to payment.
+      if params[:raise_existing] == "1"
+        payment, error = @existing.start_raise(amount)
+        return redirect_to(payment_path(payment)) if payment
+        show_existing(amount, error: error)
+      else
+        show_existing(amount)
+      end
       return
     end
 
@@ -64,6 +72,26 @@ class ListingsController < ApplicationController
     else
       show_existing(new_total, error: error)
     end
+  end
+
+  # Live check from the claim form: once website + email are filled in, is this already on the board?
+  # Answers only with what the leaderboard shows anyway (name, rank, total), and only for a full match.
+  def lookup
+    listing = Listing.owned_by(url: params[:url], email: params[:email])
+    return render(json: { match: false }) unless listing
+
+    others = Listing.active_totals(except: listing.id)
+    rank_wanted = Integer(params[:rank].to_s, exception: false)
+    render json: {
+      match: true,
+      name: listing.name,
+      rank: listing.rank,
+      total: listing.total_amount,
+      min_total: [ listing.total_amount + BidRules::MIN_RAISE, BidRules::MIN_CLAIM ].max,
+      rank_total: (BidRules.min_for_rank(rank_wanted, others) if rank_wanted),
+      others: others.first(1000),
+      pending: listing.open_payment.present?
+    }
   end
 
   def show
