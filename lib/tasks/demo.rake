@@ -3,10 +3,12 @@
 #   bin/rails demo:load                 # 30 listings, bids over 60 days, 30 days of visitors
 #   bin/rails demo:load COUNT=80        # more listings
 #   bin/rails demo:load VISITS=0        # listings only
-#   bin/rails demo:clear                # removes everything demo:load made, nothing else
+#   bin/rails demo:clear                # shows the dummy data and what stays; changes nothing
+#   bin/rails demo:clear CONFIRM=1      # deletes the dummy data, keeps everything else
 #
-# Demo listings use emails ending in @demo.rankzy.test and demo visits start with "demo-",
-# which is how demo:clear finds them. On production, add DEMO_OK=1 (visitors would see fake data).
+# Demo listings use emails ending in @demo.rankzy.test and demo visits start with "demo-", which is
+# how demo:clear finds them; it also removes the db/seeds.rb samples. demo:load on production needs
+# DEMO_OK=1 (visitors would see fake data); demo:clear doesn't, since it only removes fake data.
 namespace :demo do
   DEMO_EMAIL = "@demo.rankzy.test".freeze
 
@@ -95,13 +97,36 @@ namespace :demo do
     end
   end
 
-  desc "Remove everything demo:load added"
+  # Dummy listings: everything demo:load made, plus the sample listings from db/seeds.rb
+  # (emails like demo3@example.com with a "-demo.pk" website). Real listings never match both.
+  def demo_listings
+    Listing.where("contact_email LIKE ?", "%#{DEMO_EMAIL}")
+           .or(Listing.where("contact_email LIKE 'demo%@example.com' AND url LIKE '%-demo.pk%'"))
+  end
+
+  desc "Show the dummy data, then remove it with CONFIRM=1 (keeps real listings)"
   task clear: :environment do
-    demo_guard!
-    listings = Listing.where("contact_email LIKE ?", "%#{DEMO_EMAIL}")
-    n = listings.count
-    listings.find_each(&:destroy!)
-    v = Visit.where("visitor_hash LIKE 'demo-%'").delete_all
-    puts "Removed #{n} demo listings and #{v} demo visits."
+    listings = demo_listings
+    payments = Payment.where(listing_id: listings.select(:id))
+    visits = Visit.where("visitor_hash LIKE 'demo-%'")
+    keep = Listing.where.not(id: listings.select(:id))
+    money = ->(n) { "Rs #{n.to_i.to_s.reverse.scan(/\d{1,3}/).join(",").reverse}" }
+
+    puts "Dummy data (#{Rails.env}):"
+    puts "  #{listings.count} listings, #{payments.count} payments (#{money.(payments.approved.sum(:amount))}), #{visits.count} visits"
+    listings.order(total_amount: :desc).pluck(:name).each_slice(6) { |names| puts "    #{names.join(", ")}" }
+    puts "Kept: #{keep.count} listings"
+    keep.order(:id).pluck(:name, :url, :contact_email, :status).each { |row| puts "    #{row.join("  ")}" }
+
+    unless ENV["CONFIRM"] == "1"
+      puts "\nNothing deleted. Run again with CONFIRM=1 to delete the dummy data above."
+      next
+    end
+
+    ActiveRecord::Base.transaction do
+      listings.find_each(&:destroy!) # takes their payments and logos with them
+      visits.delete_all
+    end
+    puts "\nDeleted. #{Listing.count} listings and #{Payment.count} payments remain."
   end
 end

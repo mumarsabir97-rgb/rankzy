@@ -88,10 +88,11 @@ Every local gateway needs an FBR NTN and a Pakistani business bank account befor
 bin/rails demo:load               # 30 listings with bids over 60 days, plus 30 days of visitors
 bin/rails demo:load COUNT=80      # more listings
 bin/rails demo:load VISITS=0      # listings only, no visitors
-bin/rails demo:clear              # removes only what demo:load added
+bin/rails demo:clear              # lists the dummy data and what stays; deletes nothing
+bin/rails demo:clear CONFIRM=1    # deletes the dummy data (demo:load and seeds), keeps real listings
 ```
 
-On production both refuse unless you add `DEMO_OK=1` (visitors would see the fake data).
+On production `demo:load` refuses unless you add `DEMO_OK=1` (visitors would see the fake data). `demo:clear` works anywhere, since it only removes fake data, and it deletes nothing without `CONFIRM=1`.
 
 ## Deploying
 
