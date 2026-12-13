@@ -337,6 +337,9 @@ input[type=text], input[type=email], input[type=tel], input[type=number], input[
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 18%, transparent); }
 ::placeholder { color: var(--muted); opacity: .8; }
 .hint { color: var(--muted); font-size: .8rem; margin: 6px 0 0; }
+/* Rails wraps a field that failed validation; mark its input so it is easy to find on a long form. */
+.field_with_errors { display: contents; }
+.field_with_errors input, .field_with_errors select { border-color: var(--down); }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .stepper { display: grid; grid-template-columns: 50px 1fr 50px; gap: 8px; }
 .stepper .btn { font-size: 1.2rem; padding: .3rem; }
@@ -413,6 +416,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 /* Messages and badges */
 .flash { padding: 12px 16px; border-radius: var(--radius-sm); margin-bottom: 16px; border: 1px solid; word-break: break-word; }
 .flash ul { margin: 0; padding-left: 1.1rem; }
+.flash p { margin: 0; }
 .flash-notice { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok-ink); }
 .flash-alert { background: var(--bad-bg); border-color: var(--bad-line); color: var(--down); }
 .existing-notice .btn { margin-top: 8px; }
@@ -596,6 +600,14 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .tier-1 .lrow-amt { font-size: 1.15rem; }
   .stats strong { font-size: 1rem; }
   .card { padding: 20px; }
+  /* Forms: a bit more width for the fields, and no doubled gap where two columns stack. */
+  .form-card { padding: 20px 16px; }
+  .form-layout { gap: 16px; }
+  .grid-2 { gap: 0; }
+  .flash { padding: 12px 14px; font-size: .95rem; }
+  /* Payment accounts: a long number (IBAN) drops under its label instead of squeezing beside it. */
+  .account { flex-wrap: wrap; align-items: center; row-gap: 6px; }
+  .account code { margin-left: auto; overflow-wrap: anywhere; }
   .detail-hero, .detail .detail-hero.tier-1 { grid-template-columns: auto minmax(0, 1fr); gap: 16px; padding: 20px; }
   .detail-hero .avatar-xl { width: 64px; height: 64px; font-size: 1.3rem; border-radius: 18px; align-self: start; }
   .detail-visit { grid-column: 1 / -1; }

@@ -1,7 +1,7 @@
 <% content_for :title, "Claim a rank" %>
 
 <div class="form-layout">
-  <section class="card">
+  <section class="card form-card">
     <p class="eyebrow">Step 1 of 2</p>
     <h1>Claim a rank</h1>
 
@@ -29,16 +29,17 @@
 
       <div class="field" data-new-only>
         <%= f.label :name, "Product or business name" %>
-        <%= f.text_field :name, maxlength: 60, required: true, placeholder: "e.g. ChaiCode" %>
+        <%= f.text_field :name, maxlength: 60, required: true, placeholder: "e.g. ChaiCode", autocomplete: "organization", autocapitalize: "words" %>
       </div>
       <div class="field">
         <%= f.label :url, "Website or X handle" %>
-        <%= f.text_field :url, required: true, placeholder: "yourproduct.pk or @handle" %>
+        <%= f.text_field :url, required: true, placeholder: "yourproduct.pk or @handle", autocomplete: "url",
+                       autocapitalize: "off", autocorrect: "off", spellcheck: false %>
         <p class="hint">Tracking and referral parameters are removed. WhatsApp, Telegram, Discord and short links aren't allowed.</p>
       </div>
       <div class="field" data-new-only>
         <%= f.label :tagline, "One-line tagline" %>
-        <%= f.text_field :tagline, maxlength: 120, required: true, placeholder: "What does it do, in one line?" %>
+        <%= f.text_field :tagline, maxlength: 120, required: true, placeholder: "What does it do, in one line?", autocapitalize: "sentences" %>
       </div>
       <div class="field" data-new-only>
         <%= f.label :category %>
@@ -47,11 +48,11 @@
       <div class="grid-2">
         <div class="field">
           <%= f.label :contact_email, "Email (private)" %>
-          <%= f.email_field :contact_email, required: true, placeholder: "you@company.pk" %>
+          <%= f.email_field :contact_email, required: true, placeholder: "you@company.pk", autocomplete: "email", autocapitalize: "off", spellcheck: false %>
         </div>
         <div class="field" data-new-only>
           <%= f.label :contact_phone, "Phone / WhatsApp (private, optional)" %>
-          <%= f.telephone_field :contact_phone, placeholder: "03XX XXXXXXX" %>
+          <%= f.telephone_field :contact_phone, placeholder: "03XX XXXXXXX", autocomplete: "tel", inputmode: "tel" %>
         </div>
       </div>
 

@@ -24,6 +24,13 @@ class Listing < ApplicationRecord
   validate :url_was_valid
   validate :url_not_already_listed, on: :create
 
+  # Field names as people see them in error messages ("Website is already…", not "Url is already…").
+  FIELD_NAMES = { "url" => "Website", "contact_email" => "Email", "contact_phone" => "Phone" }.freeze
+
+  def self.human_attribute_name(attr, options = {})
+    FIELD_NAMES.fetch(attr.to_s) { super }
+  end
+
   scope :ranked, -> { active.order(total_amount: :desc, activated_at: :asc, id: :asc) }
 
   def self.active_totals(except: nil)
@@ -124,7 +131,8 @@ class Listing < ApplicationRecord
     return if url.blank? || @url_error
 
     if Listing.active.where(url: url).exists?
-      errors.add(:url, "is already on the leaderboard. Its owner can raise it from their private manage link")
+      errors.add(:url, "is already on the leaderboard. If it's yours, enter the email you listed it with and " \
+                       "you'll pay only the difference, or use your private manage link.")
     end
   end
 
