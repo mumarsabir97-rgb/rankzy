@@ -46,16 +46,48 @@ class LogoFetcher
     nil
   end
 
-  # Icon URLs from the home page, biggest first, then /favicon.ico.
+  # Icon URLs from the home page, biggest first, then /favicon.ico, then the logo image in the page header
+  # (some sites, e.g. Shopify stores without a favicon set, have only that).
   def candidates
     html, _, final = @http.call(@site.to_s, MAX_PAGE)
-    found = html ? self.class.icon_links(html.force_encoding("UTF-8").scrub, final || @site) : []
-    (found + [ URI.join(@site, "/favicon.ico").to_s ]).uniq.first(5)
+    html = html&.force_encoding("UTF-8")&.scrub
+    base = final || @site
+    icons = html ? self.class.icon_links(html, base) : []
+    logos = html ? self.class.logo_images(html, base) : []
+    (icons + [ URI.join(@site, "/favicon.ico").to_s ] + logos).map { |u| self.class.full_size(u) }.uniq.first(6)
+  end
+
+  def self.tag_attrs(tag)
+    tag.scan(/([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/).to_h { |k, *v| [ k.downcase, CGI.unescapeHTML(v.compact.first.to_s) ] }
+  end
+
+  # Shopify's CDN resizes from query params, and themes ask for a 32px favicon: ask for 256px instead.
+  def self.full_size(url)
+    uri = URI.parse(url)
+    return url unless uri.path.to_s.include?("/cdn/shop/")
+    params = URI.decode_www_form(uri.query.to_s).reject { |k, _| %w[width height crop].include?(k) }
+    uri.query = URI.encode_www_form(params + [ [ "width", "256" ] ])
+    uri.to_s
+  rescue URI::Error, ArgumentError
+    url
+  end
+
+  # The first <img> whose class or id says "logo" (the site header's logo), skipping svg and data: URLs.
+  def self.logo_images(html, base)
+    html.scan(/<img\b[^>]*>/i).lazy.filter_map do |tag|
+      attrs = tag_attrs(tag)
+      next unless "#{attrs['class']} #{attrs['id']}".match?(/logo/i)
+      src = attrs["src"].to_s.strip
+      next if src.empty? || src.start_with?("data:") || src.match?(/\.svg(\?|\z)/i)
+      URI.join(base.to_s, src).to_s
+    rescue URI::Error
+      nil
+    end.first(1)
   end
 
   def self.icon_links(html, base)
     html.scan(/<link\b[^>]*>/i).filter_map do |tag|
-      attrs = tag.scan(/([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/).to_h { |k, *v| [ k.downcase, CGI.unescapeHTML(v.compact.first.to_s) ] }
+      attrs = tag_attrs(tag)
       rel = attrs["rel"].to_s.downcase.split
       next unless rel.include?("icon") || rel.any? { |r| r.start_with?("apple-touch-icon") }
       href = attrs["href"].to_s.strip

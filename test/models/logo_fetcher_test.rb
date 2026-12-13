@@ -25,6 +25,18 @@ class LogoFetcherTest < ActiveSupport::TestCase
     assert_nil fetcher("https://shop.example" => "<link rel=icon href=/i.png>", "https://shop.example/i.png" => PNG16).call
   end
 
+  test "asks Shopify's CDN for a large copy, not the 32px favicon the theme requests" do
+    html = %(<link rel="icon" type="image/png" href="//cdn.example/cdn/shop/files/fav.png?crop=center&height=32&v=1&width=32">)
+    assert_equal "https://cdn.example/cdn/shop/files/fav.png?v=1&width=256", fetcher("https://shop.example" => html).candidates.first
+  end
+
+  test "falls back to the header logo image when there is no favicon" do
+    html = %(<img src="/a.jpg" class="hero"><img src="//shop.example/logo.jpg?v=1&amp;width=600" class="header__heading-logo">)
+    jpeg = "\xFF\xD8\xFF\xE0".b + ("\x00".b * 20)
+    result = fetcher("https://shop.example" => html, "https://shop.example/logo.jpg?v=1&width=600" => jpeg).call
+    assert_equal [ "image/jpeg", "https://shop.example/logo.jpg?v=1&width=600" ], [ result.content_type, result.source_url ]
+  end
+
   test "keeps only real image bytes, whatever the server claims" do
     assert_nil fetcher("https://shop.example" => "<link rel=icon href=/x.png>", "https://shop.example/x.png" => "<script>alert(1)</script>").call
   end
