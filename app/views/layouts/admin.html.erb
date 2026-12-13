@@ -9,7 +9,7 @@
     <%= csrf_meta_tags %>
     <%= stylesheet_link_tag "application" %>
   </head>
-  <body class="admin">
+  <body class="admin <%= yield :body_class %>">
     <header class="site-header">
       <div class="wrap header-inner">
         <%= link_to admin_root_path, class: "logo" do %><%= render "shared/mark" %><span class="logo-text">rankzy <small>admin</small></span><% end %>
@@ -19,6 +19,8 @@
             <%= nav_link "Listings", admin_listings_path, controller_name == "listings" %>
             <%= nav_link "Analytics", admin_analytics_path, controller_name == "analytics" %>
           </nav>
+        <% else %>
+          <span></span>
         <% end %>
         <div class="nav-actions">
           <%= link_to "View site ↗", root_path, class: "btn btn-sm" %>
