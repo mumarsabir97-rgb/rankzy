@@ -58,6 +58,33 @@ class Listing < ApplicationRecord
     ).count + 1
   end
 
+  # The live listing for this website, if the email also matches the one it was listed with.
+  # Both are needed: an email alone is easy to guess (info@company.pk).
+  def self.owned_by(url:, email:)
+    email = email.to_s.strip.downcase
+    normalized = UrlNormalizer.call(url) rescue nil
+    return if normalized.nil? || email.empty?
+
+    active.where(url: normalized).where("LOWER(contact_email) = ?", email).order(:id).first
+  end
+
+  # Starts a payment that brings this listing's total up to new_total, so the owner pays only the
+  # difference. Returns [payment, nil], or [nil, error message].
+  def start_raise(new_total)
+    return [ nil, "This listing has been hidden by a moderator." ] if hidden?
+    return [ nil, "A payment for this listing is already in progress. Finish it, or wait until we've checked it." ] if open_payment
+
+    rule = BidRules.validate(new_total: new_total, current_total: total_amount, other_totals: Listing.active_totals(except: id))
+    return [ nil, rule.error ] unless rule.ok?
+
+    [ payments.create!(amount: new_total - total_amount, kind: total_amount.zero? ? "claim" : "topup"), nil ]
+  end
+
+  # Cheapest total that puts this listing at `rank`, counting everyone else.
+  def total_for_rank(rank)
+    BidRules.min_for_rank(rank, Listing.active_totals(except: id))
+  end
+
   def open_payment
     payments.where(status: %w[awaiting_payment submitted]).order(:created_at).last
   end

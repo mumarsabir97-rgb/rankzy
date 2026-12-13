@@ -3,6 +3,7 @@ Rails.application.routes.draw do
 
   get "up" => "rails/health#show", as: :rails_health_check
 
+  post "listings/existing", to: "listings#raise_existing", as: :raise_existing_listing
   resources :listings, only: %i[new create show], param: :slug
   get "go/:slug", to: "listings#go", as: :go
   get "logos/:slug", to: "logos#show", as: :logo

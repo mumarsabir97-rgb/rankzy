@@ -82,6 +82,62 @@ class FlowTest < ActionDispatch::IntegrationTest
     assert topup.topup?
   end
 
+  test "listing again with the same website and email offers to pay only the difference" do
+    create_listing(name: "Leader", total: 48_500)
+    mine = create_listing(name: "Mine", url: "mine.pk", total: 1_000, contact_email: "owner@mine.pk")
+
+    post listings_path, params: {
+      listing: { name: "Mine again", tagline: "t", url: "https://www.mine.pk/", category: "AI", contact_email: " OWNER@mine.pk" },
+      amount: "49,000"
+    }
+    assert_response :success
+    assert_select "h1", "Pay only the difference"
+    assert_select ".stats div", text: /Rs 48,000\s*you pay now/
+
+    post raise_existing_listing_path, params: { url: "mine.pk", contact_email: "owner@mine.pk", new_total: "49000" }
+    topup = mine.payments.order(:id).last
+    assert_redirected_to payment_path(topup)
+    assert_equal 48_000, topup.amount
+    assert topup.topup?
+    assert_equal 2, Listing.count
+
+    # Matching by email must not hand out the private manage link.
+    follow_redirect!
+    assert_no_match mine.manage_token, response.body
+  end
+
+  test "pay-the-difference needs the website and the email to match" do
+    create_listing(name: "Mine", url: "mine.pk", total: 1_000, contact_email: "owner@mine.pk")
+
+    post listings_path, params: {
+      listing: { name: "Copycat", tagline: "t", url: "mine.pk", category: "AI", contact_email: "someone@else.pk" }, amount: "2000"
+    }
+    assert_response :unprocessable_entity
+    assert_match "already on the leaderboard", response.body
+
+    post raise_existing_listing_path, params: { url: "mine.pk", contact_email: "someone@else.pk", new_total: "5000" }
+    assert_redirected_to new_listing_path
+    assert_equal 1, Payment.count
+  end
+
+  test "this browser remembers its listing: claim #1 offers a raise for the difference" do
+    create_listing(name: "Leader", total: 10_000)
+    post listings_path, params: {
+      listing: { name: "Mine", tagline: "t", url: "mine.pk", category: "AI", contact_email: "owner@mine.pk" }, amount: "2000"
+    }
+    payment = Payment.last
+    follow_redirect!
+    assert_match payment.listing.manage_token, response.body # the creator sees their manage link
+    payment.approve!
+    mine = payment.listing.reload
+
+    get new_listing_path(rank: 1)
+    assert_select ".existing-notice a[href=?]", manage_path(mine.manage_token, new_total: 10_500), text: /pay only Rs 8,500/
+
+    get manage_path(mine.manage_token, new_total: 10_500)
+    assert_select "input[name=new_total][value='10500']"
+  end
+
   test "claim below minimum is rejected" do
     post listings_path, params: {
       listing: { name: "Cheap", tagline: "t", url: "cheap.pk", category: "AI", contact_email: "u@cheap.pk" },

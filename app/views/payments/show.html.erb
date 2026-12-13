@@ -55,9 +55,13 @@
     <h3><%= @listing.name %></h3>
     <p class="muted"><%= @listing.tagline %></p>
     <p><%= @payment.claim? ? "New listing" : "Raise" %>: <strong><%= pkr(@payment.amount) %></strong></p>
-    <div class="flash flash-notice small">
-      <strong>Save this private link.</strong> You'll need it to raise your bid later:<br>
-      <%= link_to manage_url(@listing.manage_token), manage_path(@listing.manage_token) %>
-    </div>
+    <% if owns_listing?(@listing) %>
+      <div class="flash flash-notice small">
+        <strong>Save this private link.</strong> You'll need it to raise your bid later:<br>
+        <%= link_to manage_url(@listing.manage_token), manage_path(@listing.manage_token) %>
+      </div>
+    <% else %>
+      <p class="muted small">To raise again later, list with the same website and email and you'll pay only the difference.</p>
+    <% end %>
   </aside>
 </div>

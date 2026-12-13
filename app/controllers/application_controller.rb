@@ -6,7 +6,9 @@ class ApplicationController < ActionController::Base
     "navy" => "Navy & Amber"
   }.freeze
 
-  helper_method :current_theme, :price_to_take_top
+  helper_method :current_theme, :price_to_take_top, :owns_listing?
+
+  OWNED_LISTINGS_LIMIT = 10
 
   after_action :record_visit
 
@@ -23,6 +25,26 @@ class ApplicationController < ActionController::Base
     Visit.record(request, GeoLookup.from(request))
   rescue ActiveRecord::ActiveRecordError => e
     Rails.logger.warn("Visit not recorded: #{e.message}")
+  end
+
+  # There are no accounts. Instead this browser remembers the listings it created or opened through a
+  # manage link, in a signed cookie, so it can offer "raise yours instead" and show the manage link.
+  def remember_listing(listing)
+    tokens = ([ listing.manage_token ] + owned_tokens).uniq.first(OWNED_LISTINGS_LIMIT)
+    cookies.signed.permanent[:owned_listings] = { value: tokens, httponly: true }
+  end
+
+  def owned_tokens
+    Array(cookies.signed[:owned_listings]).grep(String)
+  end
+
+  def owned_listings
+    tokens = owned_tokens
+    tokens.empty? ? Listing.none : Listing.where(manage_token: tokens)
+  end
+
+  def owns_listing?(listing)
+    owned_tokens.include?(listing.manage_token)
   end
 
   # Shown in the header on every page: the lowest bid that takes #1 right now.

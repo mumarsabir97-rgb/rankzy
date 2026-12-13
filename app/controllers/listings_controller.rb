@@ -1,5 +1,5 @@
 class ListingsController < ApplicationController
-  rate_limit to: 10, within: 1.hour, only: :create, with: -> {
+  rate_limit to: 10, within: 1.hour, only: %i[create raise_existing], with: -> {
     redirect_to new_listing_path, alert: "Too many attempts. Please try again in a while."
   }
 
@@ -13,6 +13,8 @@ class ListingsController < ApplicationController
       elsif params[:rank].present? then BidRules.min_for_rank(params[:rank], @other_totals)
       else BidRules::MIN_CLAIM
       end
+    @rank_wanted = Integer(params[:rank].to_s, exception: false)
+    @mine = owned_listings.active.order(total_amount: :desc).first(3)
   end
 
   def create
@@ -20,6 +22,12 @@ class ListingsController < ApplicationController
     @other_totals = Listing.active_totals
     @amount = params[:amount].to_s.delete(",").strip
     amount = Integer(@amount, exception: false)
+
+    # Already on the board with this website and email: offer to pay only the difference.
+    if (@existing = Listing.owned_by(url: @listing.url, email: @listing.contact_email))
+      show_existing(amount)
+      return
+    end
 
     rule = BidRules.validate(new_total: amount, other_totals: @other_totals)
     listing_ok = @listing.valid?
@@ -31,10 +39,30 @@ class ListingsController < ApplicationController
         @listing.save!
         payment = @listing.payments.create!(amount: amount, kind: "claim")
       end
+      remember_listing(@listing)
       redirect_to payment_path(payment)
     else
       @amount = amount || BidRules::MIN_CLAIM
+      @mine = []
       render :new, status: :unprocessable_entity
+    end
+  end
+
+  # The "pay only the difference" button for a listing matched by website + email.
+  # Checked again here, since the form can be edited.
+  def raise_existing
+    @existing = Listing.owned_by(url: params[:url], email: params[:contact_email])
+    unless @existing
+      redirect_to new_listing_path, alert: "We couldn't find that listing. Please fill in the form again."
+      return
+    end
+
+    new_total = Integer(params[:new_total].to_s.delete(",").strip, exception: false)
+    payment, error = @existing.start_raise(new_total)
+    if payment
+      redirect_to payment_path(payment)
+    else
+      show_existing(new_total, error: error)
     end
   end
 
@@ -55,6 +83,15 @@ class ListingsController < ApplicationController
   end
 
   private
+
+  def show_existing(new_total, error: nil)
+    @error = error
+    @existing_rank = @existing.rank
+    @existing_others = Listing.active_totals(except: @existing.id)
+    floor = @existing.total_amount + BidRules::MIN_RAISE
+    @new_total = new_total.is_a?(Integer) && new_total >= floor ? new_total : [ floor, BidRules::MIN_CLAIM ].max
+    render :existing, status: (error ? :unprocessable_entity : :ok)
+  end
 
   def listing_params
     params.require(:listing).permit(:name, :tagline, :url, :category, :contact_email, :contact_phone)

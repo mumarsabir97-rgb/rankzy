@@ -275,6 +275,7 @@ input:focus, select:focus { outline: 3px solid var(--accent-soft); border-color:
 .flash ul { margin: 0; padding-left: 1.1rem; }
 .flash-notice { background: #ecfdf3; border-color: #bbe5cb; color: #14532d; }
 .flash-alert { background: #fef2f2; border-color: #f3c7c7; color: var(--down); }
+.existing-notice .btn { display: inline-block; margin-top: 8px; }
 .badge { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .75rem; font-weight: 600; background: var(--bg); border: 1px solid var(--line); }
 .badge-active, .badge-approved { background: #ecfdf3; color: #14532d; border-color: #bbe5cb; }
 .badge-hidden, .badge-rejected { background: #fef2f2; color: var(--down); border-color: #f3c7c7; }

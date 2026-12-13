@@ -5,6 +5,24 @@
     <p class="eyebrow">Step 1 of 2</p>
     <h1>Claim a rank</h1>
 
+    <% @mine.each do |mine| %>
+      <% rank_now = mine.rank %>
+      <div class="flash flash-notice existing-notice">
+        <strong><%= mine.name %></strong> is already yours: #<%= rank_now %> with <%= pkr(mine.total_amount) %>.
+        <% if @rank_wanted && rank_now <= @rank_wanted %>
+          It's already at #<%= @rank_wanted %> or higher.
+          <%= link_to "Manage it", manage_path(mine.manage_token) %>
+        <% elsif @rank_wanted %>
+          <% target = mine.total_for_rank(@rank_wanted) %>
+          <%= link_to "Raise it to ##{@rank_wanted}: pay only #{pkr(target - mine.total_amount)}",
+                      manage_path(mine.manage_token, new_total: target), class: "btn btn-primary btn-sm" %>
+        <% else %>
+          <%= link_to "Raise it and pay only the difference", manage_path(mine.manage_token), class: "btn btn-primary btn-sm" %>
+        <% end %>
+      </div>
+    <% end %>
+    <% if @mine.any? %><p class="muted small">Or list a different product below.</p><% end %>
+
     <%= form_with model: @listing, url: listings_path do |f| %>
       <%= render "shared/errors", record: @listing %>
 

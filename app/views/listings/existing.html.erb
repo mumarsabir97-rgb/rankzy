@@ -1,0 +1,45 @@
+<% content_for :title, "Already on the board" %>
+<% pay_now = @new_total - @existing.total_amount %>
+
+<div class="form-layout">
+  <section class="card">
+    <p class="eyebrow">You're already listed</p>
+    <h1>Pay only the difference</h1>
+    <p>
+      <strong><%= @existing.name %></strong> is already on the board at <strong>#<%= @existing_rank %></strong>
+      with a total of <strong><%= pkr(@existing.total_amount) %></strong>.
+      That counts towards your new bid, so you pay only what's on top.
+    </p>
+
+    <div class="stats compact">
+      <div><strong><%= pkr(@existing.total_amount) %></strong><span>already paid</span></div>
+      <div><strong><%= pkr(@new_total) %></strong><span>new total</span></div>
+      <div><strong><%= pkr(pay_now) %></strong><span>you pay now</span></div>
+    </div>
+
+    <% if @error %><div class="flash flash-alert"><%= @error %></div><% end %>
+
+    <%= form_with url: raise_existing_listing_path, method: :post do |f| %>
+      <%= hidden_field_tag :url, @existing.url %>
+      <%= hidden_field_tag :contact_email, params.dig(:listing, :contact_email) || params[:contact_email] %>
+      <div class="field">
+        <label for="new_total">Your new total</label>
+        <%= render "shared/stepper", name: "new_total", value: @new_total,
+                   min: [ @existing.total_amount + BidRules::MIN_RAISE, BidRules::MIN_CLAIM ].max,
+                   totals: @existing_others, base: @existing.total_amount %>
+      </div>
+      <%= f.submit "Continue to payment", class: "btn btn-primary btn-block" %>
+      <p class="muted small center">Your listing's name, tagline and category stay as they are.</p>
+    <% end %>
+  </section>
+
+  <aside class="card">
+    <h3>How raising works</h3>
+    <ul class="plain">
+      <li>Your rank is set by your <strong>total</strong> of all confirmed payments.</li>
+      <li>#1 right now costs <strong><%= pkr(BidRules.min_for_rank(1, @existing_others)) %></strong> in total.</li>
+      <li>A raise must add at least <strong><%= pkr(BidRules::MIN_RAISE) %></strong>.</li>
+    </ul>
+    <p class="muted small">Listing a different product? <%= link_to "Use a different website", new_listing_path %>.</p>
+  </aside>
+</div>
