@@ -2,6 +2,7 @@ Rails.application.routes.draw do
   root "leaderboard#index"
 
   get "up" => "rails/health#show", as: :rails_health_check
+  get "sitemap.xml", to: "sitemaps#show", as: :sitemap, defaults: { format: :xml }
 
   get "listings/lookup", to: "listings#lookup", as: :lookup_listing
   post "listings/existing", to: "listings#raise_existing", as: :raise_existing_listing

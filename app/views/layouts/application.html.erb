@@ -16,9 +16,25 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="Rankzy: bid high, rank higher">
     <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="<%= request.base_url + request.path %>">
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48">
+    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
-    <link rel="icon" href="/icon.png" type="image/png" sizes="512x512">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <% if request.path == "/" %>
+      <script type="application/ld+json">
+        <%= raw({
+          "@context" => "https://schema.org",
+          "@graph" => [
+            { "@type" => "WebSite", "@id" => "#{request.base_url}/#website", "name" => "Rankzy",
+              "alternateName" => "Rankzy Pakistan", "url" => "#{request.base_url}/" },
+            { "@type" => "Organization", "@id" => "#{request.base_url}/#org", "name" => "Rankzy",
+              "url" => "#{request.base_url}/", "logo" => "#{request.base_url}/icon.png" }
+          ]
+        }.to_json) %>
+      </script>
+    <% end %>
     <%= csrf_meta_tags %>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
