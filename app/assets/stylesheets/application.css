@@ -478,7 +478,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .doc-figures + .doc-row { border-top: 0; }
 .doc-row h2 { line-height: 1.35; text-wrap: balance; }
 .doc-row p { margin: 0; max-width: 65ch; color: var(--ink-2); }
-.doc-list { margin: 0; padding-left: 1.1rem; max-width: 65ch; color: var(--ink-2); }
+/* Bullets hang in the gap, so list text starts on the same line as paragraph text in every row. */
+.doc-list { margin: 0; padding-left: 0; max-width: 65ch; color: var(--ink-2); list-style-position: outside; }
 .doc-list li + li { margin-top: 10px; }
 .doc-list li::marker { color: var(--muted); }
 .doc-list strong { color: var(--ink); }
@@ -672,6 +673,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .doc-figures > div { padding: 14px 18px; border-left: 0; border-top: 1px solid var(--line); }
   .doc-figures > div:first-child { border-top: 0; }
   .doc-row { padding: 22px 0; }
+  .doc-list { padding-left: 1.1rem; } /* stacked rows: keep bullets off the screen edge */
   .grid-2 { grid-template-columns: 1fr; }
   .tstats { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px; }
   .traffic-head, .map-box, .traffic-lists { padding-left: 16px; padding-right: 16px; }
