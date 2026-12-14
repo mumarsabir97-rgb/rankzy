@@ -12,8 +12,8 @@
       <dd><strong class="num"><%= pkr(BidRules::MIN_CLAIM) %></strong>The lowest starting price<%= ", #{usd.(BidRules::MIN_CLAIM)}" if usd.(BidRules::MIN_CLAIM) %>.</dd>
     </div>
     <div>
-      <dt>Take #1 right now</dt>
-      <dd><strong class="num"><%= pkr(price_to_take_top) %></strong><%= pkr(BidRules::TOP_MARGIN) %> more than the current #1<%= ", #{usd.(price_to_take_top)}" if usd.(price_to_take_top) %>.</dd>
+      <dt>Take #1</dt>
+      <dd><strong class="num">+<%= pkr(BidRules::TOP_MARGIN) %></strong>or more above the current #1's total.</dd>
     </div>
     <div>
       <dt>Move up later</dt>

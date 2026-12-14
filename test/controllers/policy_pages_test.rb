@@ -32,7 +32,8 @@ class PolicyPagesTest < ActionDispatch::IntegrationTest
     create_listing(name: "Top", total: 3_000)
     get pricing_path
     assert_select ".doc-figures strong", "Rs 1,000"
-    assert_select ".doc-figures strong", "Rs 3,500"
+    assert_select ".doc-figures strong", "+Rs 500"
+    assert_select "main", text: /Rs 3,500/, count: 0   # the page gives the rule, not today's #1 price
     assert_no_match "by card)", response.body
     enable_paddle
     get pricing_path
