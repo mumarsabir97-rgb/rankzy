@@ -4,7 +4,7 @@
 #   LEGAL_COUNTRY  Where it is registered (default Pakistan)
 #   SUPPORT_EMAIL  Where refund and privacy requests go (default support@rankzy.live)
 module SiteInfo
-  POLICY_DATE = Date.new(2026, 12, 14) # bump when the terms, privacy or refund pages change
+  POLICY_DATE = Date.new(2026, 12, 15) # bump when the terms, privacy or refund pages change
 
   module_function
 
