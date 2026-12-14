@@ -7,7 +7,7 @@
 </div>
 
 <% if @status == "submitted" %>
-  <p class="muted small">Check each transaction ID against your Raast / JazzCash / Easypaisa / bank statement before approving. Approving credits the listing straight away.</p>
+  <p class="muted small">Check each transaction ID against your Raast / JazzCash / Easypaisa / bank statement before approving. Approving credits the listing straight away. Card payments through Paddle approve themselves and show up under Approved.</p>
 <% end %>
 
 <table class="table">
@@ -23,9 +23,9 @@
           <span class="muted small"><%= p.listing.url %> · <%= p.listing.contact_email %> <%= p.listing.contact_phone %></span>
         </td>
         <td><%= p.kind %></td>
-        <td><strong><%= pkr(p.amount) %></strong></td>
-        <td><%= Payment::PAY_METHODS[p.pay_method] %></td>
-        <td><code><%= p.reference %></code></td>
+        <td><strong><%= pkr(p.amount) %></strong><% if p.refunded_amount.positive? %><br><span class="muted small"><%= pkr(p.refunded_amount) %> refunded</span><% end %><% if p.card? && p.usd_cents %><br><span class="muted small"><%= Paddle.format_usd(p.usd_cents) %></span><% end %></td>
+        <td><%= p.pay_method_label %></td>
+        <td><code><%= p.card? ? p.paddle_transaction_id : p.reference %></code></td>
         <td><%= p.payer_name %></td>
         <td class="small"><%= (p.approved_at || p.submitted_at || p.created_at).strftime("%-d %b, %-l:%M %p") %></td>
         <td class="actions">

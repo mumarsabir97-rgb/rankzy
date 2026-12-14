@@ -1,0 +1,70 @@
+<% content_for :title, "Privacy policy" %>
+<article class="doc">
+  <header class="doc-head">
+    <h1>Privacy policy</h1>
+    <p class="lead">What we collect when you use Rankzy, why, and who else sees it. We don't sell personal data and we don't run ads.</p>
+    <p class="muted small">Last updated <%= SiteInfo::POLICY_DATE.strftime("%-d %B %Y") %></p>
+  </header>
+
+  <section class="doc-row">
+    <h2>Who we are</h2>
+    <div>
+      <p>Rankzy is run by <%= SiteInfo.legal_name %>, <%= SiteInfo.legal_country %>. Questions and requests: <%= mail_to SiteInfo.support_email %>.</p>
+    </div>
+  </section>
+
+  <section class="doc-row">
+    <h2>What we collect</h2>
+    <ul class="doc-list">
+      <li><strong>Your listing:</strong> product name, website, tagline, category and logo. These are public.</li>
+      <li><strong>Your contact details:</strong> email address and, if you give it, a phone number. These are never shown publicly.</li>
+      <li><strong>Payments:</strong> the amount, and for Raast, JazzCash, Easypaisa or bank payments the transaction ID and the name on the sending account. Card details go straight to Paddle. We never see or store them.</li>
+      <li><strong>Visits:</strong> page view counts and an approximate location (country, region, city) when our network provider supplies one. We keep a scrambled code that changes daily instead of your IP address, so we can count visitors without tracking anyone from day to day.</li>
+      <li><strong>Clicks:</strong> how many times each listing's link is clicked, as a total only.</li>
+    </ul>
+  </section>
+
+  <section class="doc-row">
+    <h2>Why we use it</h2>
+    <ul class="doc-list">
+      <li>To publish and rank your listing, confirm your payments and give refunds.</li>
+      <li>To email you about your payments and listing, and to answer your requests.</li>
+      <li>To keep the site working, prevent fraud and abuse, and see how many people visit.</li>
+      <li>To meet our legal, tax and accounting obligations.</li>
+    </ul>
+  </section>
+
+  <section class="doc-row">
+    <h2>Who else sees it</h2>
+    <ul class="doc-list">
+      <li><strong>Paddle</strong> processes card payments as our reseller and Merchant of Record, under <a href="https://www.paddle.com/legal/privacy" rel="noopener">its own privacy policy</a>.</li>
+      <li><strong>Resend</strong> sends our emails.</li>
+      <li><strong>Railway</strong> hosts the site and its database. If we put a network provider such as Cloudflare in front of the site, it handles your requests and tells us roughly where visits come from.</li>
+      <li>Authorities, when the law requires it.</li>
+    </ul>
+  </section>
+
+  <section class="doc-row">
+    <h2>Cookies</h2>
+    <ul class="doc-list">
+      <li>Light or dark theme, so the site remembers your choice.</li>
+      <li>The listings you created or opened from your private manage link, so this browser can show you their manage options.</li>
+      <li>A sign-in cookie for our own admins.</li>
+      <li>Paddle's checkout sets its own cookies when you pay by card. We use no advertising or third-party tracking cookies.</li>
+    </ul>
+  </section>
+
+  <section class="doc-row">
+    <h2>How long we keep it</h2>
+    <div>
+      <p>Listings and their contact details stay while the listing exists. Payment records are kept as long as tax and accounting law requires. Visit records are kept for analytics in the form described above. Ask us to delete your listing and we'll remove its contact details, keeping only the payment records we're required to keep.</p>
+    </div>
+  </section>
+
+  <section class="doc-row">
+    <h2>Your choices</h2>
+    <div>
+      <p>You can ask to see, correct or delete your personal data, or object to how we use it. Email <%= mail_to SiteInfo.support_email %> from the address you listed with and we'll reply within 30 days.</p>
+    </div>
+  </section>
+</article>

@@ -11,6 +11,8 @@ Rails.application.routes.draw do
   get "logos/:slug", to: "logos#show", as: :logo
 
   resources :payments, only: %i[show update], param: :token
+  post "payments/:token/card", to: "payments#card", as: :card_payment
+  post "webhooks/paddle", to: "webhooks/paddle#create", as: :paddle_webhook
 
   get "manage/:token", to: "manage#show", as: :manage
   post "manage/:token/raise", to: "manage#raise_bid", as: :manage_raise
@@ -18,6 +20,9 @@ Rails.application.routes.draw do
   get "rules", to: "pages#rules"
   get "faq", to: "pages#faq"
   get "terms", to: "pages#terms"
+  get "pricing", to: "pages#pricing"
+  get "privacy", to: "pages#privacy"
+  get "refunds", to: "pages#refunds"
   get "traffic", to: "traffic#index"
 
   namespace :admin do

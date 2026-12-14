@@ -1,0 +1,49 @@
+<% content_for :title, "Refund policy" %>
+<article class="doc">
+  <header class="doc-head">
+    <h1>Refund policy</h1>
+    <p class="lead">A Rankzy listing is delivered the moment it goes live on the board. So we refund anything paid before that, and mistakes on our side, but not placement you've already had.</p>
+    <p class="muted small">Last updated <%= SiteInfo::POLICY_DATE.strftime("%-d %B %Y") %></p>
+  </header>
+
+  <section class="doc-row">
+    <h2>Full refund</h2>
+    <ul class="doc-list">
+      <li><strong>Before your listing or raise goes live.</strong> If you've paid but we haven't confirmed the payment yet, ask and we'll cancel it.</li>
+      <li><strong>Duplicate or mistaken charges.</strong> For example, paying twice for the same listing or raise, or paying more than the amount on your payment page.</li>
+      <li><strong>Our error.</strong> If we confirm your payment but your listing doesn't appear at the rank you paid for because of a fault on our side, and we can't fix it.</li>
+    </ul>
+  </section>
+
+  <section class="doc-row">
+    <h2>No refund</h2>
+    <ul class="doc-list">
+      <li><strong>Once your listing or raise is live.</strong> The placement has been delivered, so it isn't refundable.</li>
+      <li><strong>When someone outbids you.</strong> Being outbid is how the board works. You can raise your total and pay only the difference.</li>
+      <li><strong>When a listing breaks our <%= link_to "listing rules", rules_path %></strong> and we hide it.</li>
+    </ul>
+  </section>
+
+  <section class="doc-row">
+    <h2>How to ask</h2>
+    <div>
+      <p>Email <%= mail_to SiteInfo.support_email %> from the address you listed with, and include your payment reference (it looks like RANKZY-123 and is on your payment page and in our emails). We reply within 3 business days.</p>
+    </div>
+  </section>
+
+  <section class="doc-row">
+    <h2>How refunds are paid</h2>
+    <ul class="doc-list">
+      <li><strong>Card payments</strong> are refunded through Paddle, our reseller and Merchant of Record, to the card you paid with. Banks usually take 5–10 business days to show it.</li>
+      <li><strong>Raast, JazzCash, Easypaisa and bank transfers</strong> are sent back to the account they came from, within 7 days.</li>
+      <li>A refunded amount is taken off your listing's total, so its rank may drop. A listing refunded in full leaves the board. Chargebacks have the same effect.</li>
+    </ul>
+  </section>
+
+  <section class="doc-row">
+    <h2>Your rights</h2>
+    <div>
+      <p>This policy doesn't limit any rights you have under the law that applies to you. Card purchases are also covered by <a href="https://www.paddle.com/legal/checkout-buyer-terms" rel="noopener">Paddle's buyer terms</a>.</p>
+    </div>
+  </section>
+</article>

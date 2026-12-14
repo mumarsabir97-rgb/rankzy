@@ -13,9 +13,15 @@
     <h2>Is this a monthly subscription?</h2>
     <p>No. Every bid is a one-time payment. Your total stays on your listing for good.</p>
   </section>
+  <% if Paddle.enabled? %>
+    <section class="doc-row">
+      <h2>Can I pay by card?</h2>
+      <p>Yes. On the payment page choose "Pay by card". Paddle charges the US dollar amount shown there, and your listing goes live as soon as the payment goes through.</p>
+    </section>
+  <% end %>
   <section class="doc-row">
     <h2>Can I get a refund if someone outbids me?</h2>
-    <p>No. Being outbid is how the board works. You can raise your bid and pay only the difference.</p>
+    <p>No. Being outbid is how the board works. You can raise your bid and pay only the difference. See the <%= link_to "refund policy", refunds_path %> for when we do refund.</p>
   </section>
   <section class="doc-row">
     <h2>How long does confirmation take?</h2>

@@ -1,0 +1,57 @@
+<% content_for :title, "Pricing" %>
+<% usd = ->(rupees) { Paddle.pkr_per_usd.positive? ? "about #{Paddle.format_usd(Paddle.usd_cents_for(rupees))} by card" : nil } %>
+<article class="doc">
+  <header class="doc-head">
+    <h1>Pricing</h1>
+    <p class="lead">One-time payments, no subscription. You choose how much to pay, and your listing's total decides its place on the board.</p>
+  </header>
+
+  <dl class="doc-figures">
+    <div>
+      <dt>Get listed</dt>
+      <dd><strong class="num"><%= pkr(BidRules::MIN_CLAIM) %></strong>The lowest starting price<%= ", #{usd.(BidRules::MIN_CLAIM)}" if usd.(BidRules::MIN_CLAIM) %>.</dd>
+    </div>
+    <div>
+      <dt>Take #1 right now</dt>
+      <dd><strong class="num"><%= pkr(price_to_take_top) %></strong><%= pkr(BidRules::TOP_MARGIN) %> more than the current #1<%= ", #{usd.(price_to_take_top)}" if usd.(price_to_take_top) %>.</dd>
+    </div>
+    <div>
+      <dt>Move up later</dt>
+      <dd><strong class="num">+<%= pkr(BidRules::MIN_RAISE) %></strong>or more. You pay only the difference.</dd>
+    </div>
+  </dl>
+
+  <section class="doc-row">
+    <h2>What you get</h2>
+    <ul class="doc-list">
+      <li>A listing on Rankzy's public leaderboard with your product's name, logo, tagline, category and a link to your website.</li>
+      <li>A page of its own showing your rank and the bids behind it.</li>
+      <li>Your listing stays up for good. Your total never expires.</li>
+      <li>Outbound clicks carry <code>utm_source=rankzy</code>, so you can see the visitors we send in your own analytics.</li>
+    </ul>
+  </section>
+
+  <section class="doc-row">
+    <h2>How the price works</h2>
+    <ul class="doc-list">
+      <li>Prices are in Pakistani rupees. You pick your amount, in <%= pkr(BidRules::STEP) %> steps, from <%= pkr(BidRules::MIN_CLAIM) %> up to <%= pkr(BidRules::MAX_TOTAL) %>.</li>
+      <li>The listing with the highest total is #1. To take #1 you pay at least <%= pkr(BidRules::TOP_MARGIN) %> more than the current #1's total. The claim form shows the exact price for any rank before you pay.</li>
+      <li>Other businesses can pay more and move above you. You can raise your total at any time and pay only the difference.</li>
+      <li>A purchase buys advertising placement only. It doesn't guarantee any amount of traffic or sales.</li>
+    </ul>
+  </section>
+
+  <section class="doc-row">
+    <h2>How to pay</h2>
+    <ul class="doc-list">
+      <li><strong>Card:</strong> processed by Paddle, charged in US dollars at the rate shown on the payment page<%= " (currently Rs #{Paddle.pkr_per_usd.to_s('F').delete_suffix('.0')} per dollar)" if Paddle.pkr_per_usd.positive? %>. Local taxes may be added at checkout. Your listing goes live as soon as the payment goes through.</li>
+      <li><strong>Raast, JazzCash, Easypaisa or bank transfer:</strong> in rupees. You send the payment and enter the transaction ID, and we confirm it, usually within a few hours.</li>
+      <li>See the <%= link_to "refund policy", refunds_path %> for when we give money back.</li>
+    </ul>
+  </section>
+
+  <footer class="doc-foot">
+    <%= link_to "List your product", new_listing_path, class: "btn btn-primary" %>
+    <%= link_to "Read the rules", rules_path, class: "btn" %>
+  </footer>
+</article>

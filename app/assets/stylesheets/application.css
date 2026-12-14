@@ -387,6 +387,12 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .account { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed var(--line); gap: 10px; }
 .account:last-child { border: 0; }
 .account code { font-size: 1rem; user-select: all; background: var(--card); }
+.card-pay { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 14px 0 22px;
+            padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card); }
+.card-pay h3 { margin: 0 0 4px; }
+.card-pay p { margin: 0; }
+.card-pay form { flex-shrink: 0; }
+@media (max-width: 560px) { .card-pay { flex-direction: column; align-items: stretch; } .card-pay .btn { width: 100%; } }
 
 /* Listing detail page */
 .detail { max-width: 1040px; margin: 0 auto; }

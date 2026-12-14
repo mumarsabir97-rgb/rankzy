@@ -1,13 +1,83 @@
 <% content_for :title, "Terms" %>
-<article class="card prose">
-  <h1>Terms of service</h1>
-  <p class="muted">Template. Have a lawyer review this before launch.</p>
-  <ol>
-    <li><strong>The service.</strong> Rankzy sells paid placement on a public leaderboard. A bid buys visibility only. It does not buy traffic, sales or any particular result.</li>
-    <li><strong>Payments.</strong> All amounts are in Pakistani rupees and are non-refundable once confirmed. Unconfirmed payments are not counted.</li>
-    <li><strong>Your listing.</strong> You confirm that you own or represent the listed product, that the details are accurate, and that the listing is lawful in Pakistan.</li>
-    <li><strong>Moderation.</strong> We may edit categories, or hide listings that break the rules, without a refund.</li>
-    <li><strong>Privacy.</strong> Your email and phone number are used only to contact you about your listing and are never shown publicly.</li>
-    <li><strong>Liability.</strong> Rankzy is not responsible for listed products or third-party websites.</li>
-  </ol>
+<article class="doc">
+  <header class="doc-head">
+    <h1>Terms of service</h1>
+    <p class="lead">The agreement between you and <%= SiteInfo.legal_name %> when you list on or use Rankzy.</p>
+    <p class="muted small">Last updated <%= SiteInfo::POLICY_DATE.strftime("%-d %B %Y") %></p>
+  </header>
+
+  <section class="doc-row">
+    <h2>Who we are</h2>
+    <div>
+      <p>Rankzy (rankzy.live) is run by <%= SiteInfo.legal_name %>, <%= SiteInfo.legal_country %>. Contact: <%= mail_to SiteInfo.support_email %>.</p>
+    </div>
+  </section>
+
+  <section class="doc-row">
+    <h2>The service</h2>
+    <div>
+      <p>Rankzy sells paid advertising placement on a public leaderboard of products and businesses. Listings are ordered by the total amount each has paid. A purchase buys placement and visibility only. It doesn't buy traffic, sales or any particular result, and there are no prizes or winnings.</p>
+    </div>
+  </section>
+
+  <section class="doc-row">
+    <h2>Who can buy</h2>
+    <div>
+      <p>You must be at least 18 and buying for a business or product you own or represent.</p>
+    </div>
+  </section>
+
+  <section class="doc-row">
+    <h2>Prices and payment</h2>
+    <ul class="doc-list">
+      <li>Prices are set in Pakistani rupees, as described on the <%= link_to "pricing page", pricing_path %> and in the <%= link_to "rules", rules_path %>. Each payment is one-time. There is no subscription.</li>
+      <li>Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our card orders. Paddle provides all customer service inquiries and handles returns for card orders. Card payments are charged in US dollars at the rate shown before you pay, plus any taxes Paddle must collect.</li>
+      <li>Raast, JazzCash, Easypaisa and bank payments are paid to us directly in rupees and count only once we've confirmed them.</li>
+      <li>Your listing's rank changes once its payment is confirmed. Until then, others may move ahead of you.</li>
+    </ul>
+  </section>
+
+  <section class="doc-row">
+    <h2>Refunds</h2>
+    <div>
+      <p>Refunds follow our <%= link_to "refund policy", refunds_path %>. In short, payments are refunded before a listing goes live and for duplicate charges or errors on our side, but not once the placement has been delivered. A refunded or charged-back amount is taken off the listing's total.</p>
+    </div>
+  </section>
+
+  <section class="doc-row">
+    <h2>Your listing</h2>
+    <ul class="doc-list">
+      <li>You confirm that you own or represent the listed product, that its details are accurate, and that it is lawful in Pakistan and follows our <%= link_to "listing rules", rules_path %>.</li>
+      <li>You let us show your listing's name, logo, tagline and link on Rankzy and in places that promote it.</li>
+      <li>Keep your private manage link safe. Anyone who has it can manage your listing.</li>
+    </ul>
+  </section>
+
+  <section class="doc-row">
+    <h2>Moderation</h2>
+    <div>
+      <p>We may change a listing's category, remove tracking parameters from its link, or hide a listing that breaks these terms or our listing rules. A listing hidden for breaking the rules isn't refunded.</p>
+    </div>
+  </section>
+
+  <section class="doc-row">
+    <h2>Privacy</h2>
+    <div>
+      <p>How we handle personal data is explained in our <%= link_to "privacy policy", privacy_path %>.</p>
+    </div>
+  </section>
+
+  <section class="doc-row">
+    <h2>Liability</h2>
+    <div>
+      <p>Rankzy is provided as it is. We aren't responsible for listed products or the websites they link to. As far as the law allows, our total liability to you is limited to the amount you paid us in the 12 months before the claim.</p>
+    </div>
+  </section>
+
+  <section class="doc-row">
+    <h2>Changes and law</h2>
+    <div>
+      <p>We may update these terms and will change the date above when we do. Purchases are governed by the terms in force at the time. These terms are governed by the laws of <%= SiteInfo.legal_country %>.</p>
+    </div>
+  </section>
 </article>

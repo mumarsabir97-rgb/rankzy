@@ -1,11 +1,11 @@
 module Admin
   class PaymentsController < BaseController
-    STATUS_FILTERS = %w[submitted awaiting_payment approved rejected].freeze
+    STATUS_FILTERS = %w[submitted awaiting_payment approved rejected refunded].freeze
 
     def index
       @status = STATUS_FILTERS.include?(params[:status]) ? params[:status] : "submitted"
       @payments = Payment.includes(:listing).where(status: @status)
-                         .order(@status == "approved" ? { approved_at: :desc } : { created_at: :asc })
+                         .order(%w[approved refunded].include?(@status) ? { approved_at: :desc } : { created_at: :asc })
                          .limit(200)
       @counts = Payment.group(:status).count
     end

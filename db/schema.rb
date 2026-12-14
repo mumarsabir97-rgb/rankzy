@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_000004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -47,6 +47,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_000004) do
     t.index ["url"], name: "index_listings_on_url"
   end
 
+  create_table "payment_refunds", force: :cascade do |t|
+    t.bigint "payment_id", null: false
+    t.string "paddle_adjustment_id", null: false
+    t.string "action", null: false
+    t.bigint "amount", null: false
+    t.integer "usd_cents"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["paddle_adjustment_id"], name: "index_payment_refunds_on_paddle_adjustment_id", unique: true
+    t.index ["payment_id"], name: "index_payment_refunds_on_payment_id"
+  end
+
   create_table "payments", force: :cascade do |t|
     t.bigint "listing_id", null: false
     t.bigint "amount", null: false
@@ -62,7 +74,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_000004) do
     t.datetime "approved_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "paddle_transaction_id"
+    t.integer "usd_cents"
+    t.bigint "refunded_amount", default: 0, null: false
     t.index ["listing_id"], name: "index_payments_on_listing_id"
+    t.index ["paddle_transaction_id"], name: "index_payments_on_paddle_transaction_id", unique: true, where: "(paddle_transaction_id IS NOT NULL)"
     t.index ["reference"], name: "index_payments_on_reference", unique: true, where: "(reference IS NOT NULL)"
     t.index ["status", "approved_at"], name: "index_payments_on_status_and_approved_at"
     t.index ["token"], name: "index_payments_on_token", unique: true
@@ -85,5 +101,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_000004) do
   end
 
   add_foreign_key "listing_logos", "listings"
+  add_foreign_key "payment_refunds", "payments"
   add_foreign_key "payments", "listings"
 end

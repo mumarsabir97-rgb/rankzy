@@ -35,8 +35,11 @@
     <h2>Payments</h2>
     <ul class="doc-list">
       <li>Pay by Raast, JazzCash, Easypaisa or bank transfer, then submit the transaction ID. Each ID can be used once.</li>
+      <% if Paddle.enabled? %>
+        <li>Or pay by card through Paddle. Card payments are charged in US dollars at a fixed rate shown before you pay, and count as soon as Paddle confirms them.</li>
+      <% end %>
       <li>Your rank changes only after we confirm the payment. Until then someone else may move ahead of you.</li>
-      <li><strong>Bids are not refundable</strong>, including when someone outbids you.</li>
+      <li><strong>Live bids are not refundable</strong>, including when someone outbids you. Payments that aren't live yet, and duplicate charges, are. See the <%= link_to "refund policy", refunds_path %>.</li>
       <li>Payments we can't confirm are not counted.</li>
     </ul>
   </section>

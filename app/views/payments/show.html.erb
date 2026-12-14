@@ -2,9 +2,32 @@
 
 <div class="form-layout">
   <section class="card">
-    <% if @payment.awaiting_payment? %>
+    <% if (@payment.awaiting_payment? || @payment.submitted?) && params[:card] == "done" && @payment.paddle_transaction_id.present? %>
+      <%# Back from Paddle's checkout and its webhook hasn't landed yet: look again in a few seconds. %>
+      <meta http-equiv="refresh" content="4">
+      <p class="eyebrow">Card payment</p>
+      <h1>Confirming your card payment</h1>
+      <p>Paddle is finishing your payment of <strong><%= Paddle.format_usd(@payment.usd_cents.to_i) %></strong>. This page refreshes on its own, and your listing goes live as soon as it's confirmed. You'll also get an email.</p>
+
+    <% elsif @payment.awaiting_payment? %>
       <p class="eyebrow">Step 2 of 2</p>
-      <h1>Send <%= pkr(@payment.amount) %></h1>
+      <h1>Pay <%= pkr(@payment.amount) %></h1>
+
+      <% if Paddle.enabled? %>
+        <% usd_cents = Paddle.usd_cents_for(@payment.amount) %>
+        <div class="card-pay" id="card-checkout"
+             data-token="<%= Paddle.client_token %>" data-env="<%= Paddle.sandbox? ? "sandbox" : "production" %>"
+             data-txn="<%= @payment.paddle_transaction_id if @open_checkout %>" data-email="<%= @listing.contact_email %>"
+             data-done-url="<%= payment_path(@payment, card: "done") %>" data-theme="<%= current_theme %>">
+          <div>
+            <h3>Pay by card</h3>
+            <p class="muted small">Charged as <strong><%= Paddle.format_usd(usd_cents) %></strong> (<%= pkr(@payment.amount) %> at Rs <%= Paddle.pkr_per_usd.to_s("F").delete_suffix(".0") %> per US dollar), through Paddle. Local tax may be added. Goes live as soon as it's paid, no transaction ID needed.</p>
+          </div>
+          <%= button_to "Pay #{Paddle.format_usd(usd_cents)} by card", card_payment_path(@payment), class: "btn btn-primary" %>
+        </div>
+        <h3>Or send rupees</h3>
+      <% end %>
+
       <p>Send exactly <strong><%= pkr(@payment.amount) %></strong> to any account below. If the app lets you add a note, write <strong><%= @payment.display_reference %></strong>.</p>
 
       <div class="accounts">
@@ -40,7 +63,7 @@
     <% elsif @payment.approved? %>
       <p class="eyebrow">Confirmed</p>
       <h1>You're on the board 🎉</h1>
-      <p><%= pkr(@payment.amount) %> confirmed. <%= @listing.name %> is now at <strong>#<%= @listing.rank %></strong> with a total of <%= pkr(@listing.total_amount) %>.</p>
+      <p><%= pkr(@payment.amount) %> confirmed<%= " (#{Paddle.format_usd(@payment.usd_cents)} by card)" if @payment.card? && @payment.usd_cents %>. <%= @listing.name %> is now at <strong>#<%= @listing.rank %></strong> with a total of <%= pkr(@listing.total_amount) %>.</p>
       <%= link_to "See your listing", listing_path(@listing), class: "btn btn-primary" if @listing.active? %>
 
     <% else %>
@@ -65,3 +88,27 @@
     <% end %>
   </aside>
 </div>
+
+<% if Paddle.enabled? && @payment.awaiting_payment? %>
+  <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+  <script>
+    // Paddle's checkout opens over this page once "Pay by card" has created a transaction (data-txn),
+    // or by itself when Paddle sends a buyer here with ?_ptxn=. When it completes, come back with card=done.
+    (function () {
+      var el = document.getElementById("card-checkout");
+      if (!el || !window.Paddle) return;
+      if (el.dataset.env === "sandbox") Paddle.Environment.set("sandbox");
+      Paddle.Initialize({
+        token: el.dataset.token,
+        eventCallback: function (e) { if (e.name === "checkout.completed") window.location.href = el.dataset.doneUrl; }
+      });
+      if (el.dataset.txn && !/[?&]_ptxn=/.test(window.location.search)) {
+        Paddle.Checkout.open({
+          transactionId: el.dataset.txn,
+          customer: { email: el.dataset.email },
+          settings: { displayMode: "overlay", theme: el.dataset.theme === "dark" ? "dark" : "light", locale: "en" }
+        });
+      }
+    })();
+  </script>
+<% end %>

@@ -4,6 +4,7 @@
 
 - PKR pricing: listings start at Rs 1,000, taking #1 costs Rs 500 more than the current #1, raises charge only the difference
 - Payments by Raast, JazzCash, Easypaisa or bank transfer, with admin verification (no merchant account needed to launch)
+- Optional card payments through Paddle, charged in USD and approved automatically
 - "Today" board resets at midnight Pakistan time
 - Content rules: no WhatsApp/Telegram/Discord links, no link shorteners, tracking parameters removed
 
@@ -53,6 +54,7 @@ See `.env.example`. In production you need:
 - `ADMIN_PASSWORD` (admin is locked until this is set), optionally `ADMIN_USER`
 - `PAY_ACCOUNT_TITLE` and at least one of `PAY_RAAST_ID`, `PAY_JAZZCASH_NUMBER`, `PAY_EASYPAISA_NUMBER`, `PAY_BANK_IBAN`
 - Email: `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_REPLY_TO`, `APP_HOST` (see "Emails" below)
+- Optional card payments: `PADDLE_ENV`, `PADDLE_API_KEY`, `PADDLE_CLIENT_TOKEN`, `PADDLE_WEBHOOK_SECRET`, `PADDLE_PKR_PER_USD` (see "Card payments" below)
 
 ## Emails
 
@@ -72,9 +74,34 @@ Without `RESEND_API_KEY` nothing is sent: in production emails are skipped, in d
 `tmp/mails/`. Preview them at `/rails/mailers` in development. Emails are sent in the background, from the
 controllers only, so `demo:load` and tests never email anyone.
 
-## Adding a payment gateway later (Safepay, PayFast, JazzCash API)
+## Card payments (Paddle)
 
-Manual mode is built so a gateway plugs in without touching the ranking logic:
+Optional. With Paddle configured, the payment page offers **Pay by card** above the rupee accounts. Bids and ranks
+stay in rupees. Paddle charges `amount / PADDLE_PKR_PER_USD` in US dollars, rounded up to the cent, plus any
+tax Paddle has to add.
+
+| Step | What happens |
+|---|---|
+| Pay by card | `POST /payments/:token/card` creates a Paddle transaction with a one-off USD price (no catalog product needed) and `custom_data.payment_token`, stores its id in `payments.paddle_transaction_id`, and opens Paddle's checkout over the page |
+| Paid | Paddle sends `transaction.paid` / `transaction.completed` to `POST /webhooks/paddle`. The signature is checked, the payment is approved through `payment.approve!` (same as the admin button) and the "You're live" email goes out |
+| Back on the page | After checkout the page asks Paddle's API for the transaction too, so the listing goes live even before the webhook arrives (and in development, where Paddle can't reach you) |
+
+Card payments show in admin under **Approved**, with the USD amount and Paddle's transaction id. Refunds are done in
+the Paddle dashboard. When Paddle approves a refund or a chargeback (`adjustment.created` / `adjustment.updated`),
+that many rupees come off the payment and the listing's total, so the rank drops; a listing refunded to zero
+leaves the board. A full refund moves the payment to **Refunded**. A reversed chargeback puts the money back.
+
+Setup (start in the sandbox, https://sandbox-vendors.paddle.com):
+
+1. **Checkout > Checkout settings**: set a default payment link (`https://localhost/` is fine in the sandbox, your home page in live). In live, also get your domain approved under **Checkout > Website approval** (the sandbox approves domains automatically).
+2. **Developer tools > Authentication**: create an API key (`PADDLE_API_KEY`) and a client-side token (`PADDLE_CLIENT_TOKEN`).
+3. **Developer tools > Notifications**: add a destination for `https://<your host>/webhooks/paddle` with the events `transaction.paid`, `transaction.completed`, `adjustment.created` and `adjustment.updated`. Put its secret key in `PADDLE_WEBHOOK_SECRET`.
+4. Set `PADDLE_PKR_PER_USD` (for example `280`) and leave `PADDLE_ENV=sandbox`. Pay with Paddle's test card `4242 4242 4242 4242`, any future expiry and any 3-digit CVC. To test the webhook without paying, use **Developer tools > Simulations** in Paddle: simulated events are signed with your destination's secret.
+5. To go live, repeat 1–3 in the live dashboard, swap the keys and set `PADDLE_ENV=production`.
+
+## Adding another payment gateway (Safepay, PayFast, JazzCash API)
+
+Manual mode is built so a gateway plugs in without touching the ranking logic (Paddle above works this way):
 
 1. When a payment is created, redirect to the gateway's checkout instead of the manual instructions (`PaymentsController#show`). Store the gateway's order id in `payments.reference` and set `provider` to the gateway name.
 2. Add a webhook controller. Verify the gateway's signature, find the payment, and call `payment.approve!`. That's the same method the admin button uses, and it's idempotent-safe (approving twice raises).
@@ -119,6 +146,7 @@ Health check: `GET /up`.
    - `ADMIN_PASSWORD` = a strong password for `/admin`
    - the `PAY_*` values from `.env.example`
    - `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_REPLY_TO`, `APP_HOST` for emails
+   - optionally the `PADDLE_*` values for card payments
 4. Settings → Networking → Generate Domain. Health check path: `/up`.
 
 Migrations run automatically before every deploy (`db:prepare`, set in `railway.json`).

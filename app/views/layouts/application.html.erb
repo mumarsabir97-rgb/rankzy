@@ -129,14 +129,17 @@
           <p>Pakistan's public pay-to-rank leaderboard. Prices in Pakistani rupees, times in PKT.</p>
         </div>
         <nav class="footer-links" aria-label="Footer">
+          <%= link_to "Pricing", pricing_path %>
           <%= link_to "How it works", rules_path %>
           <%= link_to "FAQ", faq_path %>
           <%= link_to "Terms", terms_path %>
+          <%= link_to "Privacy", privacy_path %>
+          <%= link_to "Refunds", refunds_path %>
           <%= link_to "Traffic", traffic_path %>
           <%= link_to "List your product", new_listing_path %>
         </nav>
       </div>
-      <div class="wrap footer-base">© <%= Time.current.year %> Rankzy</div>
+      <div class="wrap footer-base">© <%= Time.current.year %> <%= SiteInfo.legal_name %> · <%= mail_to SiteInfo.support_email %></div>
     </footer>
 
     <script>
