@@ -39,9 +39,13 @@ class Listing < ApplicationRecord
     scope.order(total_amount: :desc).pluck(:total_amount)
   end
 
-  # Rank movement since midnight (PKT), keyed by listing id: positive = climbed, negative = fell,
-  # :new = joined today. Midnight ranks are rebuilt by taking today's approved payments off each total,
-  # so no snapshots or scheduled jobs are needed.
+  # How long a listing shows NEW instead of an arrow, so one listed just before midnight isn't shown
+  # climbing from last place.
+  NEW_FOR = 24.hours
+
+  # Rank movement since midnight (PKT), keyed by listing id: { from: rank at midnight, to: rank now },
+  # or :new for a listing that went live in the last NEW_FOR. Midnight ranks are rebuilt by taking today's
+  # approved payments off each total, so no snapshots or scheduled jobs are needed.
   def self.rank_changes
     today = Payment.approved.where(approved_at: Time.zone.now.all_day).group(:listing_id).sum(:amount)
     rows = active.pluck(:id, :total_amount, :activated_at)
@@ -49,7 +53,12 @@ class Listing < ApplicationRecord
 
     now = order.call(rows)
     before = order.call(rows.map { |id, total, at| [ id, total - today.fetch(id, 0), at ] }.select { |_, total, _| total.positive? })
-    now.to_h { |id, rank| [ id, before[id] ? before[id] - rank : :new ] }
+    fresh = NEW_FOR.ago
+    went_live = rows.to_h { |id, _, at| [ id, at ] }
+    now.to_h do |id, rank|
+      new = before[id].nil? || went_live[id].nil? || went_live[id] > fresh
+      [ id, new ? :new : { from: before[id], to: rank } ]
+    end
   end
 
   def to_param

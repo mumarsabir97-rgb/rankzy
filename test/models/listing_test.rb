@@ -36,9 +36,24 @@ class ListingTest < ActiveSupport::TestCase
     c = create_listing(name: "Gamma", total: 1_000)
 
     changes = Listing.rank_changes
-    assert_equal 1, changes[b.id]
-    assert_equal(-1, changes[a.id])
+    assert_equal({ from: 2, to: 1 }, changes[b.id])
+    assert_equal({ from: 1, to: 2 }, changes[a.id])
     assert_equal :new, changes[c.id]
+  end
+
+  test "a listing live for under 24 hours shows NEW, even if it was ranked at midnight" do
+    old = late = nil
+    travel_to 2.days.ago do
+      old = create_listing(name: "Old", total: 9_000)
+    end
+    travel_to Time.zone.now.beginning_of_day - 5.minutes do
+      late = create_listing(name: "Late", total: 1_000) # listed just before midnight, at the minimum
+    end
+    credit(late, 52_000)                                # the real bid, after midnight
+
+    changes = Listing.rank_changes
+    assert_equal :new, changes[late.id]
+    assert_equal({ from: 1, to: 2 }, changes[old.id])
   end
 
   test "same url cannot be listed twice while active" do

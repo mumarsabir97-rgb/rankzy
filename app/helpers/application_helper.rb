@@ -44,15 +44,18 @@ module ApplicationHelper
     tag.time(short_ago(time), datetime: time.iso8601, title: time.in_time_zone.strftime("%-d %b %Y, %-l:%M %p PKT"), **opts)
   end
 
-  # ▲2 / ▼1 / NEW / – for the rank movement since midnight.
+  # ▲2 / ▼1 / NEW / – for the rank movement since midnight (see Listing.rank_changes).
   def rank_change_tag(change)
     case change
-    when :new then tag.span("NEW", class: "move move-new")
-    when nil, 0 then tag.span("–", class: "move move-flat", title: "No change today")
-    when Integer
-      up = change.positive?
-      tag.span("#{up ? '▲' : '▼'}#{change.abs}", class: "move #{up ? 'move-up' : 'move-down'}",
-               title: "#{up ? 'Up' : 'Down'} #{change.abs} since midnight")
+    when :new then tag.span("NEW", class: "move move-new", title: "Listed in the last 24 hours")
+    when Hash
+      from, to = change.values_at(:from, :to)
+      return tag.span("–", class: "move move-flat", title: "No change since midnight (still ##{to})") if from == to
+
+      up = from > to
+      tag.span("#{up ? '▲' : '▼'}#{(from - to).abs}", class: "move #{up ? 'move-up' : 'move-down'}",
+               title: "Was ##{from} at midnight, now ##{to}")
+    else tag.span("–", class: "move move-flat", title: "No change today")
     end
   end
 
