@@ -2,7 +2,7 @@ class ApplicationController < ActionController::Base
   # Colour themes defined in application.css. Default first.
   THEMES = { "light" => "Light", "dark" => "Dark" }.freeze
 
-  helper_method :current_theme, :price_to_take_top, :owns_listing?
+  helper_method :current_theme, :price_to_take_top, :owns_listing?, :policy_page?
 
   OWNED_LISTINGS_LIMIT = 10
 
@@ -43,7 +43,12 @@ class ApplicationController < ActionController::Base
     owned_tokens.include?(listing.manage_token)
   end
 
-  # Shown in the header on every page: the lowest bid that takes #1 right now.
+  # Pricing, terms, privacy and refunds state the rules only, so the header leaves out the live #1 price there.
+  def policy_page?
+    controller_name == "pages" && %w[pricing terms privacy refunds].include?(action_name)
+  end
+
+  # Shown in the header on every other page: the lowest bid that takes #1 right now.
   def price_to_take_top
     @price_to_take_top ||= BidRules.min_for_rank(1, Listing.active_totals)
   end

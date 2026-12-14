@@ -33,7 +33,10 @@ class PolicyPagesTest < ActionDispatch::IntegrationTest
     get pricing_path
     assert_select ".doc-figures strong", "Rs 1,000"
     assert_select ".doc-figures strong", "+Rs 500"
-    assert_select "main", text: /Rs 3,500/, count: 0   # the page gives the rule, not today's #1 price
+    assert_no_match "Rs 3,500", response.body          # the rule only: no #1 price on the page or in the header
+    assert_select ".top-chip", 0
+    get faq_path
+    assert_select ".top-chip", text: /Rs 3,500/        # other pages keep the header chip
     assert_no_match "by card)", response.body
     enable_paddle
     get pricing_path

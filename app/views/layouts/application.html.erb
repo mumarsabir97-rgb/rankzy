@@ -96,9 +96,11 @@
           <%= nav_link "FAQ", faq_path, current_page?(faq_path) %>
         </nav>
         <div class="nav-actions">
-          <%= link_to new_listing_path(rank: 1), class: "top-chip", title: "Lowest bid that takes #1 right now" do %>
-            <span class="top-chip-label">#1 now</span>
-            <strong class="num"><%= pkr(price_to_take_top) %></strong>
+          <% unless policy_page? %>
+            <%= link_to new_listing_path(rank: 1), class: "top-chip", title: "Lowest bid that takes #1 right now" do %>
+              <span class="top-chip-label">#1 now</span>
+              <strong class="num"><%= pkr(price_to_take_top) %></strong>
+            <% end %>
           <% end %>
           <%= link_to root_path(anchor: "search"), class: "icon-btn", aria: { label: "Search listings" }, title: "Search listings", data: { search_link: true } do %>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
