@@ -53,7 +53,7 @@ if Visit.none?
     Array.new(rand(380..520) + (29 - ago) * 12) do
       city, country, region_code, region, lat, lng, _ = pool.sample
       at = ago.zero? ? now - rand(0..(now - now.beginning_of_day).to_i) : day.in_time_zone + rand(0..86_399)
-      { day: day, visitor_hash: SecureRandom.hex(16), views: rand(1..6), country: country, region_code: region_code,
+      { day: day, visitor_hash: "demo-#{SecureRandom.hex(14)}", views: rand(1..6), country: country, region_code: region_code,
         region: region, city: city, latitude: lat, longitude: lng, created_at: at, updated_at: at }
     end
   end

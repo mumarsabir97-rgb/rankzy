@@ -7,7 +7,7 @@
 #   bin/rails demo:clear CONFIRM=1      # deletes the dummy data, keeps everything else
 #
 # Demo listings use emails ending in @demo.rankzy.test and demo visits start with "demo-", which is
-# how demo:clear finds them; it also removes the db/seeds.rb samples. demo:load on production needs
+# how demo:clear finds them (db/seeds.rb tags its samples the same way, so it removes those too). demo:load on production needs
 # DEMO_OK=1 (visitors would see fake data); demo:clear doesn't, since it only removes fake data.
 namespace :demo do
   DEMO_EMAIL = "@demo.rankzy.test".freeze
