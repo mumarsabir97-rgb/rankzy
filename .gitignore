@@ -11,3 +11,6 @@
 
 # macOS
 .DS_Store
+
+# Local-only tooling for `railway config plan` (not part of the app)
+/node_modules
