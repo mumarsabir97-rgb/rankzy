@@ -148,11 +148,13 @@
           <%= link_to "Terms", terms_path %>
           <%= link_to "Privacy", privacy_path %>
           <%= link_to "Refunds", refunds_path %>
+          <%= link_to "Service policy", service_policy_path %>
+          <%= link_to "Contact", contact_path %>
           <%= link_to "Traffic", traffic_path %>
           <%= link_to "List your product", new_listing_path %>
         </nav>
       </div>
-      <div class="wrap footer-base">© <%= Time.current.year %> <%= SiteInfo.legal_name %> · <%= mail_to SiteInfo.support_email %></div>
+      <div class="wrap footer-base">© <%= Time.current.year %> <%= SiteInfo.legal_name %><%= " · #{SiteInfo.address}" if SiteInfo.address %> · <%= link_to SiteInfo.support_phone, SiteInfo.phone_href %> · <%= mail_to SiteInfo.support_email %></div>
     </footer>
 
     <script>

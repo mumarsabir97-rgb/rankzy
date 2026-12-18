@@ -21,6 +21,26 @@
     </div>
   </dl>
 
+  <section class="packages" aria-labelledby="packages-title">
+    <h2 id="packages-title">Packages</h2>
+    <ul class="package-grid">
+      <% ServicePackage::ALL.each do |pkg| %>
+        <li class="package">
+          <h3><%= pkg.name %></h3>
+          <p class="package-price num"><%= pkg.fixed? ? pkr(pkg.price) : pkg.price_note %></p>
+          <p class="package-summary"><%= pkg.summary %></p>
+          <% link = case pkg.name
+                    when "Take #1" then new_listing_path(rank: 1)
+                    when "Move up (raise)" then rules_path
+                    else new_listing_path(amount: pkg.amount)
+                    end %>
+          <%= link_to pkg.name == "Move up (raise)" ? "How to raise" : "Buy", link, class: "btn" %>
+        </li>
+      <% end %>
+    </ul>
+    <p class="muted small">All prices are one-time payments in Pakistani rupees. Every package is the same listing; the total decides its place on the board.</p>
+  </section>
+
   <section class="doc-row">
     <h2>What you get</h2>
     <ul class="doc-list">

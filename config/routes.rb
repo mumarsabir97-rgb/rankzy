@@ -23,6 +23,8 @@ Rails.application.routes.draw do
   get "pricing", to: "pages#pricing"
   get "privacy", to: "pages#privacy"
   get "refunds", to: "pages#refunds"
+  get "service-policy", to: "pages#service", as: :service_policy
+  get "contact", to: "pages#contact"
   get "traffic", to: "traffic#index"
 
   namespace :admin do

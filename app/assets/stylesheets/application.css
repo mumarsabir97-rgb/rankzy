@@ -698,3 +698,15 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   /* No sliding: the latest bids sit still and scroll by hand, shown once. */
   .ticker-set[aria-hidden], .tick-dup { display: none; }
 }
+
+/* Pricing packages */
+.packages { margin: 8px 0 24px; }
+.packages > h2 { margin: 0 0 14px; }
+.package-grid { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.package { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.package h3 { margin: 0; font-size: 1rem; }
+.package-price { margin: 0; font-size: 1.3rem; font-weight: 600; color: var(--accent); }
+.package-summary { margin: 0 0 8px; color: var(--ink-2); font-size: .9rem; flex: 1; }
+.package .btn { align-self: flex-start; }
+@media (max-width: 900px) { .package-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .package-grid { grid-template-columns: minmax(0, 1fr); } }

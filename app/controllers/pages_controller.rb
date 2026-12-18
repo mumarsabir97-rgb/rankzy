@@ -5,4 +5,6 @@ class PagesController < ApplicationController
   def pricing; end
   def privacy; end
   def refunds; end
+  def service; end
+  def contact; end
 end

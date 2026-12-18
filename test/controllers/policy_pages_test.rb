@@ -6,7 +6,7 @@ class PolicyPagesTest < ActionDispatch::IntegrationTest
 
   test "pricing, terms, privacy and refunds are linked in the footer of every page" do
     get root_path
-    %w[/pricing /terms /privacy /refunds].each do |path|
+    %w[/pricing /terms /privacy /refunds /service-policy /contact].each do |path|
       assert_select ".footer-links a[href=?]", path
       get path
       assert_response :success
@@ -28,6 +28,28 @@ class PolicyPagesTest < ActionDispatch::IntegrationTest
     ENV.delete("SUPPORT_EMAIL")
   end
 
+  test "the phone shows on every page, and the address once it is set" do
+    get contact_path
+    assert_select "a[href='tel:+923320569761']", minimum: 2
+    assert_no_match "Shop 12", response.body
+    ENV["ADDRESS"] = "Shop 12, Main Boulevard, Lahore"
+    get contact_path
+    assert_match "Shop 12, Main Boulevard, Lahore", response.body
+    get terms_path
+    assert_match "Shop 12, Main Boulevard, Lahore", response.body
+  ensure
+    ENV.delete("ADDRESS")
+  end
+
+  test "pricing lists eight packages, each with a price and a way to buy" do
+    get pricing_path
+    assert_select ".package", 8
+    assert_select ".package h3", "Featured"
+    assert_select ".package a[href=?]", new_listing_path(amount: 25_000)
+    get new_listing_path(amount: 25_000)
+    assert_select "input[name=amount][value=?]", "25000"
+  end
+
   test "pricing shows rupee prices, and dollar prices once a card rate is set" do
     create_listing(name: "Top", total: 3_000)
     get pricing_path
@@ -47,6 +69,6 @@ class PolicyPagesTest < ActionDispatch::IntegrationTest
 
   test "the sitemap lists the policy pages" do
     get sitemap_path
-    %w[pricing privacy refunds terms].each { |p| assert_match "/#{p}</loc>", response.body }
+    %w[pricing privacy refunds terms service-policy contact].each { |p| assert_match "/#{p}</loc>", response.body }
   end
 end

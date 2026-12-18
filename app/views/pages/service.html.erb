@@ -1,0 +1,42 @@
+<% content_for :title, "Service and delivery policy" %>
+<article class="doc">
+  <header class="doc-head">
+    <h1>Service and delivery policy</h1>
+    <p class="lead">Rankzy sells online advertising placement. Nothing is shipped: your purchase is delivered on rankzy.live, where your listing appears on the public leaderboard.</p>
+    <p class="muted small">Last updated <%= SiteInfo::POLICY_DATE.strftime("%-d %B %Y") %></p>
+  </header>
+
+  <section class="doc-row">
+    <h2>What we deliver</h2>
+    <ul class="doc-list">
+      <li>A listing on the public leaderboard with your product's name, logo, tagline, category and website link, at the rank your total pays for.</li>
+      <li>A page of its own for your listing showing its rank and the bids behind it.</li>
+      <li>A private manage link, shown on your payment page and emailed to you, for raising your total later.</li>
+    </ul>
+  </section>
+
+  <section class="doc-row">
+    <h2>When it's delivered</h2>
+    <ul class="doc-list">
+      <li><strong>Card payments:</strong> your listing goes live as soon as the payment goes through, usually within a minute.</li>
+      <li><strong>Raast, JazzCash, Easypaisa or bank transfer:</strong> it goes live once we confirm your transaction ID, usually within a few hours between 9am and 11pm PKT, and no later than the next business day.</li>
+      <li>We email you when your listing or raise goes live.</li>
+    </ul>
+  </section>
+
+  <section class="doc-row">
+    <h2>How long it lasts</h2>
+    <div>
+      <p>Your listing stays up for good and your total never expires. Your rank can change when other businesses pay more, and you can raise your total at any time, paying only the difference.</p>
+    </div>
+  </section>
+
+  <section class="doc-row">
+    <h2>If something goes wrong</h2>
+    <ul class="doc-list">
+      <li>If your listing isn't live by the next business day after you paid, contact us on <%= link_to SiteInfo.support_phone, SiteInfo.phone_href %> or <%= mail_to SiteInfo.support_email %> with your payment reference.</li>
+      <li>If we can't deliver the placement you paid for, you get a full refund under our <%= link_to "refund policy", refunds_path %>.</li>
+      <li>We may hide a listing that breaks our <%= link_to "listing rules", rules_path %>.</li>
+    </ul>
+  </section>
+</article>

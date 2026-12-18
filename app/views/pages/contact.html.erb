@@ -1,0 +1,40 @@
+<% content_for :title, "Contact" %>
+<article class="doc">
+  <header class="doc-head">
+    <h1>Contact us</h1>
+    <p class="lead">Questions about a listing, a payment or a refund? Call, message or email us.</p>
+  </header>
+
+  <section class="doc-row">
+    <h2>Phone</h2>
+    <div>
+      <p><%= link_to SiteInfo.support_phone, SiteInfo.phone_href %>, 10am to 8pm PKT, Monday to Saturday.</p>
+    </div>
+  </section>
+
+  <section class="doc-row">
+    <h2>Email</h2>
+    <div>
+      <p><%= mail_to SiteInfo.support_email %>. We usually reply within one business day. For a payment or refund, include your payment reference (it looks like RANKZY-123).</p>
+    </div>
+  </section>
+
+  <% if SiteInfo.address %>
+    <section class="doc-row">
+      <h2>Address</h2>
+      <div>
+        <p><%= SiteInfo.legal_name %><br><%= SiteInfo.address %></p>
+      </div>
+    </section>
+  <% end %>
+
+  <section class="doc-row">
+    <h2>Policies</h2>
+    <ul class="doc-list">
+      <li><%= link_to "Terms of service", terms_path %></li>
+      <li><%= link_to "Privacy policy", privacy_path %></li>
+      <li><%= link_to "Refund policy", refunds_path %></li>
+      <li><%= link_to "Service and delivery policy", service_policy_path %></li>
+    </ul>
+  </section>
+</article>

@@ -9,7 +9,7 @@
   <section class="doc-row">
     <h2>Who we are</h2>
     <div>
-      <p>Rankzy (rankzy.live) is run by <%= SiteInfo.legal_name %>, <%= SiteInfo.legal_country %>. Contact: <%= mail_to SiteInfo.support_email %>.</p>
+      <p>Rankzy (rankzy.live) is run by <%= SiteInfo.legal_name %>, <%= SiteInfo.address || SiteInfo.legal_country %>. Contact: <%= link_to SiteInfo.support_phone, SiteInfo.phone_href %> or <%= mail_to SiteInfo.support_email %>.</p>
     </div>
   </section>
 
