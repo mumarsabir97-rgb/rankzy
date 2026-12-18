@@ -2,26 +2,30 @@
 <article class="doc">
   <header class="doc-head">
     <h1>Frequently asked questions</h1>
-    <p class="lead">Short answers about bidding, payment and your listing. The full details are in the <%= link_to "rules", rules_path %>.</p>
+    <p class="lead">Short answers about placement, payment and your listing. The full details are in the <%= link_to "rules", rules_path %>.</p>
   </header>
 
   <section class="doc-row">
     <h2>What is Rankzy?</h2>
-    <p>A public leaderboard for Pakistani products and businesses. Your rank is set by how much you bid. Anyone can outbid you, and you can always bid back.</p>
+    <p>A paid advertising directory for Pakistani products and businesses. Listings are shown in order of the total paid for placement. Another business can pay more and move above you, and you can add to your total at any time.</p>
   </section>
   <section class="doc-row">
     <h2>Is this a monthly subscription?</h2>
-    <p>No. Every bid is a one-time payment. Your total stays on your listing for good.</p>
+    <p>No. Every payment is one-time. Your total stays on your listing for good.</p>
   </section>
   <% if Paddle.enabled? %>
     <section class="doc-row">
-      <h2>Can I pay by card?</h2>
+      <h2>Can I pay with an international card?</h2>
       <p>Yes. On the payment page choose "Pay by card". Paddle charges the US dollar amount shown there, and your listing goes live as soon as the payment goes through.</p>
     </section>
   <% end %>
   <section class="doc-row">
-    <h2>Can I get a refund if someone outbids me?</h2>
-    <p>No. Being outbid is how the board works. You can raise your bid and pay only the difference. See the <%= link_to "refund policy", refunds_path %> for when we do refund.</p>
+    <h2>How can I pay?</h2>
+    <p>Online by debit or credit card, bank account, mobile wallet or Raast through PayFast, a State Bank–licensed payment service provider. You can also send a direct Raast, JazzCash, Easypaisa or bank transfer and enter the transaction ID.</p>
+  </section>
+  <section class="doc-row">
+    <h2>Can I get a refund if another listing moves above mine?</h2>
+    <p>No. Placement is ordered by total paid, so positions change. You can add to your total and pay only the difference. See the <%= link_to "refund policy", refunds_path %> for when we do refund.</p>
   </section>
   <section class="doc-row">
     <h2>How long does confirmation take?</h2>

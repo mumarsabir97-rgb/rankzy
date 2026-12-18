@@ -19,7 +19,7 @@ class PolicyPagesTest < ActionDispatch::IntegrationTest
     ENV["SUPPORT_EMAIL"] = "help@rankzy.test"
     get terms_path
     assert_match "Example Technologies (Pvt) Ltd", response.body
-    assert_match "Paddle.com is the Merchant of Record", response.body
+    assert_match "Premier PayFast", response.body
     assert_select "a[href='mailto:help@rankzy.test']"
     get refunds_path
     assert_select "a[href='mailto:help@rankzy.test']"
@@ -48,6 +48,19 @@ class PolicyPagesTest < ActionDispatch::IntegrationTest
     assert_select ".package a[href=?]", new_listing_path(amount: 25_000)
     get new_listing_path(amount: 25_000)
     assert_select "input[name=amount][value=?]", "25000"
+  end
+
+  test "policy pages name PayFast, mention Paddle only when it's on, and avoid bidding words" do
+    %w[/terms /privacy /refunds /pricing /rules /faq /service-policy].each do |path|
+      get path
+      assert_no_match(/Paddle|\bbids?\b|outbid/i, response.body[%r{<main.*</main>}m], path)
+    end
+    %w[/terms /privacy /refunds /pricing].each { |path| get path; assert_match "PayFast", response.body, path }
+    enable_paddle
+    get terms_path
+    assert_match "Paddle.com", response.body
+  ensure
+    restore_paddle
   end
 
   test "pricing shows rupee prices, and dollar prices once a card rate is set" do

@@ -16,7 +16,7 @@
   <section class="doc-row">
     <h2>The service</h2>
     <div>
-      <p>Rankzy sells paid advertising placement on a public leaderboard of products and businesses. Listings are ordered by the total amount each has paid. A purchase buys placement and visibility only. It doesn't buy traffic, sales or any particular result, and there are no prizes or winnings.</p>
+      <p>Rankzy sells paid advertising placement on a public directory of Pakistani products and businesses. Listings are shown in order of the total amount each has paid for placement. The packages and their prices are on the <%= link_to "pricing page", pricing_path %>, and delivery is described in our <%= link_to "service and delivery policy", service_policy_path %>. A purchase buys placement and visibility only. It doesn't buy traffic, sales or any particular result, and there are no prizes or winnings.</p>
     </div>
   </section>
 
@@ -31,8 +31,12 @@
     <h2>Prices and payment</h2>
     <ul class="doc-list">
       <li>Prices are set in Pakistani rupees, as described on the <%= link_to "pricing page", pricing_path %> and in the <%= link_to "rules", rules_path %>. Each payment is one-time. There is no subscription.</li>
-      <li>Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our card orders. Paddle provides all customer service inquiries and handles returns for card orders. Card payments are charged in US dollars at the rate shown before you pay, plus any taxes Paddle must collect.</li>
-      <li>Raast, JazzCash, Easypaisa and bank payments are paid to us directly in rupees and count only once we've confirmed them.</li>
+      <li>Online payments by debit or credit card, bank account, mobile wallet or Raast are processed by Premier PayFast, a payment service provider licensed by the State Bank of Pakistan. We never see or store your card details.</li>
+      <% if Paddle.enabled? %>
+        <li>International card payments may also be processed by our online reseller Paddle.com, which is the Merchant of Record for those orders and charges them in US dollars at the rate shown before you pay.</li>
+      <% end %>
+      <li>Direct Raast, JazzCash, Easypaisa and bank transfers are paid to us in rupees and count only once we've confirmed them.</li>
+      <li>Every payment is for advertising placement. Nothing is won, and no payment is a stake, wager or deposit.</li>
       <li>Your listing's rank changes once its payment is confirmed. Until then, others may move ahead of you.</li>
     </ul>
   </section>

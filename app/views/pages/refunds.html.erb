@@ -19,7 +19,7 @@
     <h2>No refund</h2>
     <ul class="doc-list">
       <li><strong>Once your listing or raise is live.</strong> The placement has been delivered, so it isn't refundable.</li>
-      <li><strong>When someone outbids you.</strong> Being outbid is how the board works. You can raise your total and pay only the difference.</li>
+      <li><strong>When another listing moves above yours.</strong> Placement is ordered by total paid, so your position can change. You can add to your total and pay only the difference.</li>
       <li><strong>When a listing breaks our <%= link_to "listing rules", rules_path %></strong> and we hide it.</li>
     </ul>
   </section>
@@ -27,15 +27,18 @@
   <section class="doc-row">
     <h2>How to ask</h2>
     <div>
-      <p>Email <%= mail_to SiteInfo.support_email %> from the address you listed with, and include your payment reference (it looks like RANKZY-123 and is on your payment page and in our emails). We reply within 3 business days.</p>
+      <p>Call <%= link_to SiteInfo.support_phone, SiteInfo.phone_href %> or email <%= mail_to SiteInfo.support_email %> from the address you listed with, and include your payment reference (it looks like RANKZY-123 and is on your payment page and in our emails). We reply within 3 business days.</p>
     </div>
   </section>
 
   <section class="doc-row">
     <h2>How refunds are paid</h2>
     <ul class="doc-list">
-      <li><strong>Card payments</strong> are refunded through Paddle, our reseller and Merchant of Record, to the card you paid with. Banks usually take 5–10 business days to show it.</li>
-      <li><strong>Raast, JazzCash, Easypaisa and bank transfers</strong> are sent back to the account they came from, within 7 days.</li>
+      <li><strong>Online payments through PayFast</strong> (card, bank account, wallet or Raast) are refunded to the same card or account you paid with. Banks usually take 5–10 business days to show it.</li>
+      <% if Paddle.enabled? %>
+        <li><strong>International card payments through Paddle</strong>, our reseller and Merchant of Record for those orders, are refunded to the card you paid with.</li>
+      <% end %>
+      <li><strong>Direct Raast, JazzCash, Easypaisa and bank transfers</strong> are sent back to the account they came from, within 7 days.</li>
       <li>A refunded amount is taken off your listing's total, so its rank may drop. A listing refunded in full leaves the board. Chargebacks have the same effect.</li>
     </ul>
   </section>
@@ -43,7 +46,7 @@
   <section class="doc-row">
     <h2>Your rights</h2>
     <div>
-      <p>This policy doesn't limit any rights you have under the law that applies to you. Card purchases are also covered by <a href="https://www.paddle.com/legal/checkout-buyer-terms" rel="noopener">Paddle's buyer terms</a>.</p>
+      <p>This policy doesn't limit any rights you have under the law that applies to you.<% if Paddle.enabled? %> Card purchases through Paddle are also covered by <a href="https://www.paddle.com/legal/checkout-buyer-terms" rel="noopener">Paddle's buyer terms</a>.<% end %></p>
     </div>
   </section>
 </article>

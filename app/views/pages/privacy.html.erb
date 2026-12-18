@@ -9,7 +9,7 @@
   <section class="doc-row">
     <h2>Who we are</h2>
     <div>
-      <p>Rankzy is run by <%= SiteInfo.legal_name %>, <%= SiteInfo.legal_country %>. Questions and requests: <%= mail_to SiteInfo.support_email %>.</p>
+      <p>Rankzy is run by <%= SiteInfo.legal_name %>, <%= SiteInfo.address %>. Questions and requests: <%= link_to SiteInfo.support_phone, SiteInfo.phone_href %> or <%= mail_to SiteInfo.support_email %>.</p>
     </div>
   </section>
 
@@ -18,7 +18,7 @@
     <ul class="doc-list">
       <li><strong>Your listing:</strong> product name, website, tagline, category and logo. These are public.</li>
       <li><strong>Your contact details:</strong> email address and, if you give it, a phone number. These are never shown publicly.</li>
-      <li><strong>Payments:</strong> the amount, and for Raast, JazzCash, Easypaisa or bank payments the transaction ID and the name on the sending account. Card details go straight to Paddle. We never see or store them.</li>
+      <li><strong>Payments:</strong> the amount, and for Raast, JazzCash, Easypaisa or bank payments the transaction ID and the name on the sending account. Card, bank and wallet details you enter at checkout go straight to PayFast. We never see or store them.</li>
       <li><strong>Visits:</strong> page view counts and an approximate location (country, region, city) when our network provider supplies one. We keep a scrambled code that changes daily instead of your IP address, so we can count visitors without tracking anyone from day to day.</li>
       <li><strong>Clicks:</strong> how many times each listing's link is clicked, as a total only.</li>
       <li><strong>Google Analytics:</strong> through Google Tag Manager, Google collects how you use the site: pages you view, your device and browser, roughly where you are, and how you arrived.</li>
@@ -38,7 +38,10 @@
   <section class="doc-row">
     <h2>Who else sees it</h2>
     <ul class="doc-list">
-      <li><strong>Paddle</strong> processes card payments as our reseller and Merchant of Record, under <a href="https://www.paddle.com/legal/privacy" rel="noopener">its own privacy policy</a>.</li>
+      <li><strong>PayFast</strong> (Premier PayFast) processes online payments by card, bank account, wallet and Raast, under its own privacy policy and State Bank of Pakistan rules.</li>
+      <% if Paddle.enabled? %>
+        <li><strong>Paddle</strong> processes international card payments as our reseller and Merchant of Record, under <a href="https://www.paddle.com/legal/privacy" rel="noopener">its own privacy policy</a>.</li>
+      <% end %>
       <li><strong>Resend</strong> sends our emails.</li>
       <li><strong>Google</strong> runs Google Tag Manager and Google Analytics for us, under <a href="https://policies.google.com/privacy" rel="noopener">its own privacy policy</a>. You can opt out of Google Analytics with <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener">Google's browser add-on</a>.</li>
       <li><strong>Railway</strong> hosts the site and its database. If we put a network provider such as Cloudflare in front of the site, it handles your requests and tells us roughly where visits come from.</li>
@@ -53,7 +56,7 @@
       <li>The listings you created or opened from your private manage link, so this browser can show you their manage options.</li>
       <li>A sign-in cookie for our own admins.</li>
       <li>Google Analytics cookies, set through Google Tag Manager, which tell Google whether you've visited before so we can see how people use the site. You can block or delete them in your browser's settings.</li>
-      <li>Paddle's checkout sets its own cookies when you pay by card. We use no advertising cookies.</li>
+      <li>The payment checkout sets its own cookies when you pay online. We use no advertising cookies.</li>
     </ul>
   </section>
 

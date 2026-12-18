@@ -1,5 +1,5 @@
 <% content_for :title, "Pricing" %>
-<% usd = ->(rupees) { Paddle.pkr_per_usd.positive? ? "about #{Paddle.format_usd(Paddle.usd_cents_for(rupees))} by card" : nil } %>
+<% usd = ->(rupees) { Paddle.enabled? ? "about #{Paddle.format_usd(Paddle.usd_cents_for(rupees))} by card" : nil } %>
 <article class="doc">
   <header class="doc-head">
     <h1>Pricing</h1>
@@ -31,10 +31,10 @@
           <p class="package-summary"><%= pkg.summary %></p>
           <% link = case pkg.name
                     when "Take #1" then new_listing_path(rank: 1)
-                    when "Move up (raise)" then rules_path
+                    when "Move up" then rules_path
                     else new_listing_path(amount: pkg.amount)
                     end %>
-          <%= link_to pkg.name == "Move up (raise)" ? "How to raise" : "Buy", link, class: "btn" %>
+          <%= link_to pkg.name == "Move up" ? "How to raise" : "Buy", link, class: "btn" %>
         </li>
       <% end %>
     </ul>
@@ -45,7 +45,7 @@
     <h2>What you get</h2>
     <ul class="doc-list">
       <li>A listing on Rankzy's public leaderboard with your product's name, logo, tagline, category and a link to your website.</li>
-      <li>A page of its own showing your rank and the bids behind it.</li>
+      <li>A page of its own showing your position and the payments behind it.</li>
       <li>Your listing stays up for good. Your total never expires.</li>
       <li>Outbound clicks carry <code>utm_source=rankzy</code>, so you can see the visitors we send in your own analytics.</li>
     </ul>
@@ -56,7 +56,7 @@
     <ul class="doc-list">
       <li>Prices are in Pakistani rupees. You pick your amount, in <%= pkr(BidRules::STEP) %> steps, from <%= pkr(BidRules::MIN_CLAIM) %> up to <%= pkr(BidRules::MAX_TOTAL) %>.</li>
       <li>The listing with the highest total is #1. To take #1 you pay at least <%= pkr(BidRules::TOP_MARGIN) %> more than the current #1's total. The claim form shows the exact price for any rank before you pay.</li>
-      <li>Other businesses can pay more and move above you. You can raise your total at any time and pay only the difference.</li>
+      <li>Other businesses can pay more and move above you. You can add to your total at any time and pay only the difference.</li>
       <li>A purchase buys advertising placement only. It doesn't guarantee any amount of traffic or sales.</li>
     </ul>
   </section>
@@ -64,8 +64,11 @@
   <section class="doc-row">
     <h2>How to pay</h2>
     <ul class="doc-list">
-      <li><strong>Card:</strong> processed by Paddle, charged in US dollars at the rate shown on the payment page<%= " (currently Rs #{Paddle.pkr_per_usd.to_s('F').delete_suffix('.0')} per dollar)" if Paddle.pkr_per_usd.positive? %>. Local taxes may be added at checkout. Your listing goes live as soon as the payment goes through.</li>
-      <li><strong>Raast, JazzCash, Easypaisa or bank transfer:</strong> in rupees. You send the payment and enter the transaction ID, and we confirm it, usually within a few hours.</li>
+      <li><strong>Online payment:</strong> debit or credit card, bank account, mobile wallet or Raast, processed securely by Premier PayFast, a payment service provider licensed by the State Bank of Pakistan. Your listing goes live as soon as the payment goes through.</li>
+      <% if Paddle.enabled? %>
+        <li><strong>International card:</strong> processed by Paddle, charged in US dollars at the rate shown on the payment page (currently Rs <%= Paddle.pkr_per_usd.to_s('F').delete_suffix('.0') %> per dollar).</li>
+      <% end %>
+      <li><strong>Direct transfer by Raast, JazzCash, Easypaisa or bank:</strong> in rupees. You send the payment and enter the transaction ID, and we confirm it, usually within a few hours.</li>
       <li>See the <%= link_to "refund policy", refunds_path %> for when we give money back.</li>
     </ul>
   </section>

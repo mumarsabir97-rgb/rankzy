@@ -2,16 +2,16 @@
 <article class="doc">
   <header class="doc-head">
     <h1>Rules</h1>
-    <p class="lead">The highest confirmed total is #1. Here is what it costs, how payment works and what you can list.</p>
+    <p class="lead">Listings are ordered by the total paid for placement, highest first. Here is what it costs, how payment works and what you can list.</p>
   </header>
 
   <dl class="doc-figures">
     <div>
       <dt>To get listed</dt>
-      <dd><strong class="num"><%= pkr(BidRules::MIN_CLAIM) %></strong> is the lowest starting bid.</dd>
+      <dd><strong class="num"><%= pkr(BidRules::MIN_CLAIM) %></strong> is the lowest starting price.</dd>
     </div>
     <div>
-      <dt>To raise your bid</dt>
+      <dt>To move up</dt>
       <dd><strong class="num"><%= pkr(BidRules::MIN_RAISE) %></strong> or more on top of your current total.</dd>
     </div>
     <div>
@@ -21,25 +21,26 @@
   </dl>
 
   <section class="doc-row">
-    <h2>Bidding</h2>
+    <h2>Placement</h2>
     <ul class="doc-list">
-      <li>Your rank is set by your <strong>total</strong> confirmed bids, not your latest one.</li>
-      <li>When you raise your bid, you pay only the difference.</li>
-      <li>The + and − buttons move a bid in <%= pkr(BidRules::STEP) %> steps.</li>
+      <li>Your position is set by the <strong>total</strong> of your confirmed payments, not your latest one.</li>
+      <li>When you add to your total, you pay only the difference.</li>
+      <li>The + and − buttons change the amount in <%= pkr(BidRules::STEP) %> steps.</li>
       <li>If two listings have the same total, the older listing stays ahead.</li>
-      <li>All-time ranks never expire. The <%= link_to "Today", root_path(board: "today") %> board counts bids confirmed since midnight Pakistan time and resets every night.</li>
+      <li>All-time ranks never expire. The <%= link_to "Today", root_path(board: "today") %> board counts payments confirmed since midnight Pakistan time and resets every night.</li>
     </ul>
   </section>
 
   <section class="doc-row">
     <h2>Payments</h2>
     <ul class="doc-list">
-      <li>Pay by Raast, JazzCash, Easypaisa or bank transfer, then submit the transaction ID. Each ID can be used once.</li>
+      <li>Pay online by card, bank account, wallet or Raast through PayFast. These count as soon as the payment goes through.</li>
+      <li>Or send a direct Raast, JazzCash, Easypaisa or bank transfer, then submit the transaction ID. Each ID can be used once.</li>
       <% if Paddle.enabled? %>
-        <li>Or pay by card through Paddle. Card payments are charged in US dollars at a fixed rate shown before you pay, and count as soon as Paddle confirms them.</li>
+        <li>International cards can pay through Paddle, charged in US dollars at a fixed rate shown before you pay.</li>
       <% end %>
       <li>Your rank changes only after we confirm the payment. Until then someone else may move ahead of you.</li>
-      <li><strong>Live bids are not refundable</strong>, including when someone outbids you. Payments that aren't live yet, and duplicate charges, are. See the <%= link_to "refund policy", refunds_path %>.</li>
+      <li><strong>Placement that is already live is not refundable</strong>, including when another listing moves above yours. Payments that aren't live yet, and duplicate charges, are. See the <%= link_to "refund policy", refunds_path %>.</li>
       <li>Payments we can't confirm are not counted.</li>
     </ul>
   </section>

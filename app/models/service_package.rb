@@ -17,10 +17,10 @@ class ServicePackage
     new(name: "Featured", price: 25_000, amount: 25_000,
         summary: "A Rs 25,000 total, aimed at the top of the board for launches and campaigns."),
     new(name: "Premium", price: 50_000, amount: 50_000,
-        summary: "A Rs 50,000 total for a lasting place near the top that's costly to outbid."),
+        summary: "A Rs 50,000 total for a lasting place near the top of the board."),
     new(name: "Take #1", price: nil, price_note: "#1's total + Rs 500",
         summary: "The top spot on the board. The claim form shows the exact price before you pay."),
-    new(name: "Move up (raise)", price: nil, price_note: "from Rs 100",
+    new(name: "Move up", price: nil, price_note: "from Rs 100",
         summary: "Add to an existing listing's total to climb the board. You pay only the difference."),
   ].freeze
 end
