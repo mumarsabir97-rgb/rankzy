@@ -1,0 +1,1 @@
+I own Rankzy, including its code, design, text and name. I give Muhammad Aizaz Afzal permission to rebuild it as a Shopify theme on the store 5j12hw-r8.myshopify.com, using the Rankzy name, design and text.
